@@ -51,7 +51,7 @@ class AboutSupportSettingsPage extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          'Version 1.0.0 (Build 2026.08) — Solution intégrée de gestion commerciale offline-first.',
+                          'Solution intégrée de gestion commerciale offline-first.',
                           style: theme.textTheme.bodySmall,
                         ),
                       ],
@@ -80,7 +80,7 @@ class AboutSupportSettingsPage extends StatelessWidget {
                   const ListTile(
                     leading: Icon(Icons.chat_outlined, color: Colors.green),
                     title: Text('Support WhatsApp'),
-                    subtitle: Text('+229 01 00 00 00 00 (Service Client ARIKE)'),
+                    subtitle: Text('+229 01 53 80 04 99 (Service Client ARIKE)'),
                   ),
                   const Divider(height: 1),
                   const ListTile(

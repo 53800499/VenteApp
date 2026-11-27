@@ -1858,6 +1858,7 @@ class AuthRepositoryImpl implements AuthRepository {
             deviceId: s.deviceId,
             deviceLabel: s.deviceLabel,
             lastSeenAt: s.lastSeenAt,
+            createdAt: s.createdAt,
             sessionExpiresAt: s.sessionExpiresAt,
             refreshExpiresAt: s.refreshExpiresAt,
             isCurrent: s.isCurrent,

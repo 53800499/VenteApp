@@ -428,6 +428,7 @@ class DeviceSessionDto {
     required this.deviceId,
     this.deviceLabel,
     required this.lastSeenAt,
+    this.createdAt,
     required this.sessionExpiresAt,
     required this.refreshExpiresAt,
     required this.isCurrent,
@@ -439,6 +440,7 @@ class DeviceSessionDto {
   final String deviceId;
   final String? deviceLabel;
   final int lastSeenAt;
+  final int? createdAt;
   final int sessionExpiresAt;
   final int refreshExpiresAt;
   final bool isCurrent;
@@ -451,6 +453,7 @@ class DeviceSessionDto {
       deviceId: json['deviceId'] as String,
       deviceLabel: json['deviceLabel'] as String?,
       lastSeenAt: json['lastSeenAt'] as int,
+      createdAt: json['createdAt'] as int?,
       sessionExpiresAt: json['sessionExpiresAt'] as int,
       refreshExpiresAt: json['refreshExpiresAt'] as int,
       isCurrent: json['isCurrent'] as bool? ?? false,

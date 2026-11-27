@@ -326,6 +326,7 @@ class DeviceSession {
     required this.deviceId,
     this.deviceLabel,
     required this.lastSeenAt,
+    this.createdAt,
     required this.sessionExpiresAt,
     required this.refreshExpiresAt,
     required this.isCurrent,
@@ -337,6 +338,7 @@ class DeviceSession {
   final String deviceId;
   final String? deviceLabel;
   final int lastSeenAt;
+  final int? createdAt;
   final int sessionExpiresAt;
   final int refreshExpiresAt;
   final bool isCurrent;

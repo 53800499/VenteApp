@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/errors/exception_mapper.dart';
@@ -53,8 +54,16 @@ class _ConnectedDevicesPageState extends State<ConnectedDevicesPage> {
     try {
       final devices = await _listDevices(shopScope: _shopScope);
       if (!mounted) return;
+      // Déduplication par appareil : éviter d'afficher le même appareil plusieurs fois
+      final seen = <String>{};
+      final unique = <DeviceSession>[];
+      for (final d in devices) {
+        if (seen.add(d.deviceId)) {
+          unique.add(d);
+        }
+      }
       setState(() {
-        _devices = devices;
+        _devices = unique;
         _loading = false;
       });
     } on Failure catch (e) {
@@ -209,10 +218,19 @@ class _ConnectedDevicesPageState extends State<ConnectedDevicesPage> {
               subtitle: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(device.userName),
+                  Text(device.userName, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  const SizedBox(height: 2),
                   Text(
-                    'Vu ${_formatRelative(device.lastSeenAt)}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    _formatConnectionPeriod(device),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                  ),
+                  Text(
+                    'Dernière activité : ${_formatRelative(device.lastSeenAt)}',
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: Theme.of(context).colorScheme.outline,
+                        ),
                   ),
                 ],
               ),
@@ -238,6 +256,36 @@ class _ConnectedDevicesPageState extends State<ConnectedDevicesPage> {
         },
       ),
     );
+  }
+
+  String _formatConnectionPeriod(DeviceSession device) {
+    final lastSeen = DateTime.fromMillisecondsSinceEpoch(device.lastSeenAt);
+
+    if (device.createdAt != null && device.createdAt! > 0) {
+      final created = DateTime.fromMillisecondsSinceEpoch(device.createdAt!);
+      final diff = lastSeen.difference(created);
+      final days = diff.inDays;
+      final hours = diff.inHours % 24;
+
+      String duration = '';
+      if (days > 0) {
+        duration = hours > 0 ? '$days j $hours h' : '$days j';
+      } else if (diff.inHours > 0) {
+        duration = '${diff.inHours} h';
+      } else {
+        duration = '${diff.inMinutes.clamp(1, 60)} min';
+      }
+
+      if (created.day == lastSeen.day &&
+          created.month == lastSeen.month &&
+          created.year == lastSeen.year) {
+        return 'Session du ${DateFormat('dd/MM/yyyy').format(created)} (${DateFormat('HH:mm').format(created)} → ${DateFormat('HH:mm').format(lastSeen)})';
+      }
+
+      return 'Période : Du ${DateFormat('dd/MM/yyyy').format(created)} au ${DateFormat('dd/MM/yyyy').format(lastSeen)} ($duration)';
+    }
+
+    return 'Vu le ${DateFormat('dd/MM/yyyy à HH:mm').format(lastSeen)}';
   }
 
   String _formatRelative(int epochMs) {
