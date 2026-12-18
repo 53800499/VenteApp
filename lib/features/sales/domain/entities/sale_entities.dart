@@ -1,6 +1,48 @@
 import 'package:equatable/equatable.dart';
 
-enum SaleStatus { completed, cancelled }
+enum SaleStatus {
+  draft,
+  pending,
+  processing,
+  returned,
+  completed,
+  cancelled,
+  partial,
+}
+
+extension SaleStatusX on SaleStatus {
+  String get code => switch (this) {
+        SaleStatus.draft => 'draft',
+        SaleStatus.pending => 'pending',
+        SaleStatus.processing => 'processing',
+        SaleStatus.returned => 'returned',
+        SaleStatus.completed => 'completed',
+        SaleStatus.cancelled => 'cancelled',
+        SaleStatus.partial => 'partial',
+      };
+
+  String get label => switch (this) {
+        SaleStatus.draft => 'Brouillon',
+        SaleStatus.pending => 'En attente caisse',
+        SaleStatus.processing => 'En cours d\'encaissement',
+        SaleStatus.returned => 'Retournée',
+        SaleStatus.completed => 'Finalisée',
+        SaleStatus.cancelled => 'Annulée',
+        SaleStatus.partial => 'Partielle',
+      };
+
+  static SaleStatus fromCode(String? code) {
+    return switch (code) {
+      'draft' => SaleStatus.draft,
+      'pending' => SaleStatus.pending,
+      'processing' => SaleStatus.processing,
+      'returned' => SaleStatus.returned,
+      'cancelled' => SaleStatus.cancelled,
+      'partial' => SaleStatus.partial,
+      _ => SaleStatus.completed,
+    };
+  }
+}
 
 enum SaleType { standard, quick }
 
@@ -130,6 +172,17 @@ class Sale extends Equatable {
     this.cancelledAt,
     this.cancelledByUserId,
     this.cancelReason,
+    this.createdBy,
+    this.createdByName,
+    this.assignedCashierId,
+    this.assignedCashierName,
+    this.paymentStatus = 'paid',
+    this.submittedAt,
+    this.processingStartedAt,
+    this.completedAt,
+    this.returnReason,
+    this.expiresAt,
+    this.version = 1,
     this.items = const [],
   });
 
@@ -155,12 +208,28 @@ class Sale extends Equatable {
   final int? cancelledAt;
   final int? cancelledByUserId;
   final String? cancelReason;
+  final int? createdBy;
+  final String? createdByName;
+  final int? assignedCashierId;
+  final String? assignedCashierName;
+  final String paymentStatus;
+  final int? submittedAt;
+  final int? processingStartedAt;
+  final int? completedAt;
+  final String? returnReason;
+  final int? expiresAt;
+  final int version;
   final List<SaleItem> items;
 
   bool get isCancelled => status == SaleStatus.cancelled;
+  bool get isDraft => status == SaleStatus.draft;
+  bool get isPending => status == SaleStatus.pending;
+  bool get isProcessing => status == SaleStatus.processing;
+  bool get isReturned => status == SaleStatus.returned;
+  bool get isCompleted => status == SaleStatus.completed;
 
   @override
-  List<Object?> get props => [id, receiptNumber, status, totalAmount, createdAt];
+  List<Object?> get props => [id, receiptNumber, status, totalAmount, createdAt, version];
 }
 
 class SaleListRow extends Equatable {
@@ -172,6 +241,11 @@ class SaleListRow extends Equatable {
     required this.status,
     required this.createdAt,
     this.customerName,
+    this.sellerName,
+    this.cashierName,
+    this.paymentStatus,
+    this.submittedAt,
+    this.returnReason,
   });
 
   final int id;
@@ -181,9 +255,14 @@ class SaleListRow extends Equatable {
   final SaleStatus status;
   final int createdAt;
   final String? customerName;
+  final String? sellerName;
+  final String? cashierName;
+  final String? paymentStatus;
+  final int? submittedAt;
+  final String? returnReason;
 
   @override
-  List<Object?> get props => [id, receiptNumber, totalAmount, createdAt];
+  List<Object?> get props => [id, receiptNumber, totalAmount, createdAt, status];
 }
 
 class SaleCustomerOption extends Equatable {

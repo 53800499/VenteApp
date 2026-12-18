@@ -57,8 +57,9 @@ class SaleValidationService {
   ComputedSaleTotals computeTotals(
     List<SaleLineDraft> lines,
     int globalDiscountAmount,
-    PaymentDraft payment,
-  ) {
+    PaymentDraft payment, {
+    bool requirePayment = true,
+  }) {
     final subtotal =
         lines.fold<int>(0, (sum, line) => sum + computeLineTotal(line));
     final discountAmount = globalDiscountAmount < 0 ? 0 : globalDiscountAmount;
@@ -68,6 +69,17 @@ class SaleValidationService {
       );
     }
     final totalAmount = subtotal - discountAmount;
+    if (!requirePayment) {
+      return ComputedSaleTotals(
+        subtotal: subtotal,
+        discountAmount: discountAmount,
+        totalAmount: totalAmount,
+        amountPaid: 0,
+        amountCash: 0,
+        amountMomo: 0,
+        amountCredit: 0,
+      );
+    }
     final resolved = _resolvePayment(totalAmount, payment);
     return ComputedSaleTotals(
       subtotal: subtotal,

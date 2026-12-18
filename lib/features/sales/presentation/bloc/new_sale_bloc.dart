@@ -39,9 +39,15 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
     CalculationIntent? calculationIntent,
     FindOpenCashSession? findOpenCashSession,
     FormDraftStorage? formDraftStorage,
+    CreateDraftSale? createDraftSale,
+    SubmitSale? submitSale,
+    UpdatePendingSale? updatePendingSale,
   })  : _listProducts = listProducts,
         _listCustomers = listCustomers,
         _createStandardSale = createStandardSale,
+        _createDraftSale = createDraftSale,
+        _submitSale = submitSale,
+        _updatePendingSale = updatePendingSale,
         _createCustomer = createCustomer,
         _settingsLocal = settingsLocal,
         _customerPrices = customerPrices,
@@ -62,15 +68,23 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
     on<NewSaleCustomerSelected>(_onCustomerSelected);
     on<NewSaleSearchChanged>(_onSearchChanged);
     on<NewSaleMixedAmountsChanged>(_onMixedAmountsChanged);
+    on<NewSaleDiscountChanged>(_onDiscountChanged);
+    on<NewSaleCashTenderedChanged>(_onCashTenderedChanged);
     on<NewSaleCreateCustomerRequested>(_onCreateCustomer);
     on<NewSaleErrorDismissed>(_onErrorDismissed);
     on<NewSaleSubmitRequested>(_onSubmit);
+    on<NewSaleSaveDraftRequested>(_onSaveDraft);
+    on<NewSaleTransmitToCashRequested>(_onTransmitToCash);
+    on<NewSaleUpdatePendingRequested>(_onUpdatePending);
     on<NewSaleDraftAbandonRequested>(_onDraftAbandon);
   }
 
   final ListProducts _listProducts;
   final ListSaleCustomers _listCustomers;
   final CreateStandardSale _createStandardSale;
+  final CreateDraftSale? _createDraftSale;
+  final SubmitSale? _submitSale;
+  final UpdatePendingSale? _updatePendingSale;
   final CreateCustomer _createCustomer;
   final SettingsLocalDatasource _settingsLocal;
   final CustomerProductPriceLocalDatasource _customerPrices;
@@ -426,7 +440,7 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
     NewSalePaymentMethodChanged event,
     Emitter<NewSaleState> emit,
   ) {
-    final total = state.subtotal;
+    final total = state.netTotal;
     emit(
       state.copyWith(
         paymentMethod: event.method,
@@ -441,6 +455,22 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
         clearError: true,
       ),
     );
+  }
+
+  void _onDiscountChanged(
+    NewSaleDiscountChanged event,
+    Emitter<NewSaleState> emit,
+  ) {
+    final amount = event.amount < 0 ? 0 : event.amount;
+    emit(state.copyWith(discountAmount: amount, clearError: true));
+  }
+
+  void _onCashTenderedChanged(
+    NewSaleCashTenderedChanged event,
+    Emitter<NewSaleState> emit,
+  ) {
+    final amount = event.amount < 0 ? 0 : event.amount;
+    emit(state.copyWith(cashTendered: amount, clearError: true));
   }
 
   void _onMixedAmountsChanged(
@@ -625,7 +655,7 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
         return;
       }
 
-      final total = state.subtotal;
+      final total = state.netTotal;
       final payment = _buildPayment(total);
       final customerId = state.selectedCustomerId;
 
@@ -644,6 +674,7 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
               )
               .toList(),
           payment: payment,
+          discountAmount: state.discountAmount,
           customerId: customerId,
         ),
       );
@@ -687,6 +718,158 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
       );
       emit(next);
       unawaited(_persistDraft(next));
+    }
+  }
+
+  Future<void> _onSaveDraft(
+    NewSaleSaveDraftRequested event,
+    Emitter<NewSaleState> emit,
+  ) async {
+    if (state.cart.isEmpty) {
+      emit(state.copyWith(errorMessage: 'Ajoutez au moins un produit au panier.'));
+      return;
+    }
+    emit(state.copyWith(status: NewSaleStatus.submitting, clearError: true));
+
+    try {
+      final input = CreateStandardSaleInput(
+        items: state.cart
+            .map(
+              (line) => SaleLineDraft(
+                productId: line.productId,
+                quantity: line.quantity,
+                unitPrice: line.unitPrice,
+                allowDeficit: false,
+              ),
+            )
+            .toList(),
+        payment: const PaymentDraft(method: PaymentMethod.cash),
+        discountAmount: state.discountAmount,
+        customerId: state.selectedCustomerId,
+        note: event.note,
+      );
+
+      final draftCreator = _createDraftSale;
+      if (draftCreator == null) {
+        throw StateError('Service de création de brouillon non disponible.');
+      }
+
+      final sale = await draftCreator(session: _session, input: input);
+      unawaited(_clearDraft());
+
+      emit(
+        state.copyWith(
+          status: NewSaleStatus.success,
+          createdSale: sale,
+          cart: const [],
+        ),
+      );
+    } on Failure catch (e) {
+      emit(state.copyWith(status: NewSaleStatus.ready, errorMessage: friendlyErrorMessage(e)));
+    } catch (e) {
+      emit(state.copyWith(status: NewSaleStatus.ready, errorMessage: e.toString()));
+    }
+  }
+
+  Future<void> _onTransmitToCash(
+    NewSaleTransmitToCashRequested event,
+    Emitter<NewSaleState> emit,
+  ) async {
+    if (state.cart.isEmpty) {
+      emit(state.copyWith(errorMessage: 'Ajoutez au moins un produit au panier.'));
+      return;
+    }
+    emit(state.copyWith(status: NewSaleStatus.submitting, clearError: true));
+
+    try {
+      final input = CreateStandardSaleInput(
+        items: state.cart
+            .map(
+              (line) => SaleLineDraft(
+                productId: line.productId,
+                quantity: line.quantity,
+                unitPrice: line.unitPrice,
+                allowDeficit: false,
+              ),
+            )
+            .toList(),
+        payment: const PaymentDraft(method: PaymentMethod.cash),
+        discountAmount: state.discountAmount,
+        customerId: state.selectedCustomerId,
+        note: event.note,
+      );
+
+      final draftCreator = _createDraftSale;
+      final submitter = _submitSale;
+      if (draftCreator == null || submitter == null) {
+        throw StateError('Service de transmission à la caisse non disponible.');
+      }
+
+      final draft = await draftCreator(session: _session, input: input);
+      final pendingSale = await submitter(session: _session, saleId: draft.id);
+      unawaited(_clearDraft());
+
+      emit(
+        state.copyWith(
+          status: NewSaleStatus.success,
+          createdSale: pendingSale,
+          cart: const [],
+        ),
+      );
+    } on Failure catch (e) {
+      emit(state.copyWith(status: NewSaleStatus.ready, errorMessage: friendlyErrorMessage(e)));
+    } catch (e) {
+      emit(state.copyWith(status: NewSaleStatus.ready, errorMessage: e.toString()));
+    }
+  }
+
+  Future<void> _onUpdatePending(
+    NewSaleUpdatePendingRequested event,
+    Emitter<NewSaleState> emit,
+  ) async {
+    if (state.cart.isEmpty) {
+      emit(state.copyWith(errorMessage: 'Ajoutez au moins un produit au panier.'));
+      return;
+    }
+    emit(state.copyWith(status: NewSaleStatus.submitting, clearError: true));
+
+    try {
+      final input = CreateStandardSaleInput(
+        items: state.cart
+            .map(
+              (line) => SaleLineDraft(
+                productId: line.productId,
+                quantity: line.quantity,
+                unitPrice: line.unitPrice,
+                allowDeficit: false,
+              ),
+            )
+            .toList(),
+        payment: const PaymentDraft(method: PaymentMethod.cash),
+        discountAmount: state.discountAmount,
+        customerId: state.selectedCustomerId,
+        note: event.note,
+      );
+
+      final updater = _updatePendingSale;
+      if (updater == null) {
+        throw StateError('Service de mise à jour non disponible.');
+      }
+
+      final updatedSale = await updater(session: _session, saleId: event.saleId, input: input);
+      unawaited(_clearDraft());
+
+      emit(
+        state.copyWith(
+          status: NewSaleStatus.success,
+          createdSale: updatedSale,
+          cart: const [],
+        ),
+      );
+    } on Failure catch (e) {
+      emit(state.copyWith(status: NewSaleStatus.ready, errorMessage: friendlyErrorMessage(e)));
+    } catch (e) {
+      emit(state.copyWith(status: NewSaleStatus.ready, errorMessage: e.toString()));
     }
   }
 
@@ -782,9 +965,17 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
       mixedAmountMomo: draft['mixedAmountMomo'] as int? ?? base.mixedAmountMomo,
       mixedAmountCredit:
           draft['mixedAmountCredit'] as int? ?? base.mixedAmountCredit,
+      discountAmount: draft['discountAmount'] as int? ?? base.discountAmount,
+      cashTendered: draft['cashTendered'] as int? ?? base.cashTendered,
       searchQuery: draft['searchQuery'] as String? ?? base.searchQuery,
       selectedPricingTier: tier ?? base.selectedPricingTier,
     );
+  }
+
+  Future<void> _clearDraft() async {
+    final drafts = _formDrafts;
+    if (drafts == null) return;
+    await drafts.clear(FormDraftStorage.saleKey(_session.shop.id));
   }
 
   Future<void> _persistDraft(NewSaleState next) async {
@@ -819,6 +1010,8 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
       'mixedAmountCash': next.mixedAmountCash,
       'mixedAmountMomo': next.mixedAmountMomo,
       'mixedAmountCredit': next.mixedAmountCredit,
+      'discountAmount': next.discountAmount,
+      'cashTendered': next.cashTendered,
       'searchQuery': next.searchQuery,
       'selectedPricingTier': next.selectedPricingTier.name,
     });

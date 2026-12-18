@@ -9,10 +9,15 @@ class SaleMapper {
   }
 
   static SaleStatus statusFromCode(String? code) {
-    return code == 'cancelled' ? SaleStatus.cancelled : SaleStatus.completed;
+    return SaleStatusX.fromCode(code);
   }
 
-  static SaleListRow listRowFromRow(db.Sale sale, {String? customerName}) {
+  static SaleListRow listRowFromRow(
+    db.Sale sale, {
+    String? customerName,
+    String? sellerName,
+    String? cashierName,
+  }) {
     return SaleListRow(
       id: sale.id,
       receiptNumber: sale.receiptNumber,
@@ -21,6 +26,11 @@ class SaleMapper {
       status: statusFromCode(sale.status),
       createdAt: sale.createdAt,
       customerName: customerName,
+      sellerName: sellerName,
+      cashierName: cashierName,
+      paymentStatus: sale.paymentStatus,
+      submittedAt: sale.submittedAt,
+      returnReason: sale.returnReason,
     );
   }
 
@@ -40,6 +50,8 @@ class SaleMapper {
   static Sale saleFromRow({
     required db.Sale sale,
     String? customerName,
+    String? createdByName,
+    String? assignedCashierName,
     List<SaleItem> items = const [],
   }) {
     return Sale(
@@ -65,6 +77,17 @@ class SaleMapper {
       cancelledAt: sale.cancelledAt,
       cancelledByUserId: sale.cancelledByUserId,
       cancelReason: sale.cancelReason,
+      createdBy: sale.createdBy ?? sale.userId,
+      createdByName: createdByName,
+      assignedCashierId: sale.assignedCashierId,
+      assignedCashierName: assignedCashierName,
+      paymentStatus: sale.paymentStatus,
+      submittedAt: sale.submittedAt,
+      processingStartedAt: sale.processingStartedAt,
+      completedAt: sale.completedAt,
+      returnReason: sale.returnReason,
+      expiresAt: sale.expiresAt,
+      version: sale.version,
       items: items,
     );
   }

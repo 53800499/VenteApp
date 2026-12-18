@@ -111,6 +111,8 @@ class NewSaleState extends Equatable {
     this.mixedAmountCash = 0,
     this.mixedAmountMomo = 0,
     this.mixedAmountCredit = 0,
+    this.discountAmount = 0,
+    this.cashTendered = 0,
     this.searchQuery = '',
     this.creatingCustomer = false,
     this.createdSale,
@@ -135,6 +137,8 @@ class NewSaleState extends Equatable {
   final int mixedAmountCash;
   final int mixedAmountMomo;
   final int mixedAmountCredit;
+  final int discountAmount;
+  final int cashTendered;
   final String searchQuery;
   final bool creatingCustomer;
   final Sale? createdSale;
@@ -151,6 +155,17 @@ class NewSaleState extends Equatable {
 
   int get subtotal => cart.fold<int>(0, (sum, line) => sum + line.lineTotal);
 
+  int get netTotal {
+    final discount = discountAmount < 0 ? 0 : discountAmount;
+    if (discount >= subtotal) return 0;
+    return subtotal - discount;
+  }
+
+  int get changeDue =>
+      paymentMethod == PaymentMethod.cash && cashTendered > netTotal
+          ? cashTendered - netTotal
+          : 0;
+
   bool get needsCustomer =>
       paymentMethod == PaymentMethod.credit ||
       (paymentMethod == PaymentMethod.mixed && mixedAmountCredit > 0);
@@ -164,7 +179,7 @@ class NewSaleState extends Equatable {
   }
 
   int get mixedRemaining =>
-      subtotal - mixedAmountCash - mixedAmountMomo - mixedAmountCredit;
+      netTotal - mixedAmountCash - mixedAmountMomo - mixedAmountCredit;
 
   NewSaleState copyWith({
     NewSaleStatus? status,
@@ -177,6 +192,8 @@ class NewSaleState extends Equatable {
     int? mixedAmountCash,
     int? mixedAmountMomo,
     int? mixedAmountCredit,
+    int? discountAmount,
+    int? cashTendered,
     String? searchQuery,
     bool? creatingCustomer,
     Sale? createdSale,
@@ -205,6 +222,8 @@ class NewSaleState extends Equatable {
       mixedAmountCash: mixedAmountCash ?? this.mixedAmountCash,
       mixedAmountMomo: mixedAmountMomo ?? this.mixedAmountMomo,
       mixedAmountCredit: mixedAmountCredit ?? this.mixedAmountCredit,
+      discountAmount: discountAmount ?? this.discountAmount,
+      cashTendered: cashTendered ?? this.cashTendered,
       searchQuery: searchQuery ?? this.searchQuery,
       creatingCustomer: creatingCustomer ?? this.creatingCustomer,
       createdSale: clearSale ? null : (createdSale ?? this.createdSale),
@@ -234,6 +253,8 @@ class NewSaleState extends Equatable {
         mixedAmountCash,
         mixedAmountMomo,
         mixedAmountCredit,
+        discountAmount,
+        cashTendered,
         searchQuery,
         creatingCustomer,
         createdSale,

@@ -31,6 +31,7 @@ class SaleListPage extends StatefulWidget {
 
 class _SaleListPageState extends State<SaleListPage> {
   final _searchController = TextEditingController();
+  SaleStatus? _statusFilter;
 
   bool get _canCreate => PermissionGuard.can(
         widget.session.user.permissions,
@@ -144,6 +145,76 @@ class _SaleListPageState extends State<SaleListPage> {
                     );
                   },
                 ),
+                SizedBox(
+                  height: 40,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                    children: [
+                      FilterChip(
+                        label: const Text('Toutes'),
+                        selected: _statusFilter == null,
+                        onSelected: (_) => setState(() => _statusFilter = null),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      FilterChip(
+                        label: const Text('En attente'),
+                        selected: _statusFilter == SaleStatus.pending,
+                        onSelected: (s) => setState(
+                          () => _statusFilter = s ? SaleStatus.pending : null,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      FilterChip(
+                        label: const Text('En caisse'),
+                        selected: _statusFilter == SaleStatus.processing,
+                        onSelected: (s) => setState(
+                          () => _statusFilter = s ? SaleStatus.processing : null,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      FilterChip(
+                        label: const Text('Brouillons'),
+                        selected: _statusFilter == SaleStatus.draft,
+                        onSelected: (s) => setState(
+                          () => _statusFilter = s ? SaleStatus.draft : null,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      FilterChip(
+                        label: const Text('Retournées'),
+                        selected: _statusFilter == SaleStatus.returned,
+                        onSelected: (s) => setState(
+                          () => _statusFilter = s ? SaleStatus.returned : null,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      FilterChip(
+                        label: const Text('Finalisées'),
+                        selected: _statusFilter == SaleStatus.completed,
+                        onSelected: (s) => setState(
+                          () => _statusFilter = s ? SaleStatus.completed : null,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      FilterChip(
+                        label: const Text('Annulées'),
+                        selected: _statusFilter == SaleStatus.cancelled,
+                        onSelected: (s) => setState(
+                          () => _statusFilter = s ? SaleStatus.cancelled : null,
+                        ),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.xs),
                 Expanded(
                   child: BlocBuilder<SaleListBloc, SaleListState>(
                     builder: (context, state) {
@@ -193,14 +264,15 @@ class _SaleListPageState extends State<SaleListPage> {
                             },
                             child: Builder(
                               builder: (context) {
-                                final sortedSales =
-                                    List<SaleListRow>.from(state.sales)
-                                      ..sort((a, b) {
-                                        final cmp =
-                                            b.createdAt.compareTo(a.createdAt);
-                                        if (cmp != 0) return cmp;
-                                        return b.id.compareTo(a.id);
-                                      });
+                                final sortedSales = state.sales
+                                    .where((s) => _statusFilter == null || s.status == _statusFilter)
+                                    .toList()
+                                  ..sort((a, b) {
+                                    final cmp =
+                                        b.createdAt.compareTo(a.createdAt);
+                                    if (cmp != 0) return cmp;
+                                    return b.id.compareTo(a.id);
+                                  });
 
                                 if (sortedSales.isEmpty) {
                                   return const EmptyListPlaceholder(
@@ -304,8 +376,8 @@ class _SaleListPageState extends State<SaleListPage> {
     }
   }
 
-  void _openDetail(BuildContext context, int saleId) {
-    Navigator.of(context).push(
+  Future<void> _openDetail(BuildContext context, int saleId) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => SaleDetailPage(
           session: widget.session,
@@ -313,6 +385,10 @@ class _SaleListPageState extends State<SaleListPage> {
         ),
       ),
     );
+    if (context.mounted) {
+      context.read<SaleListBloc>().add(const SaleListLocalRefreshRequested());
+      context.read<DashboardBloc>().add(const DashboardRefreshRequested());
+    }
   }
 }
 
@@ -340,10 +416,21 @@ class _SaleListTile extends StatelessWidget {
       ),
     );
 
+    final statusLabel = switch (sale.status) {
+      SaleStatus.completed => null,
+      SaleStatus.cancelled => 'Annulée',
+      SaleStatus.draft => 'Brouillon',
+      SaleStatus.pending => 'En attente caisse',
+      SaleStatus.processing => 'En caisse',
+      SaleStatus.returned => 'Retournée',
+      SaleStatus.partial => 'Partielle',
+    };
+
     final detailsText = [
       time,
       if (sale.customerName != null) sale.customerName!,
-      if (isCancelled) 'Annulée',
+      if (sale.sellerName != null) sale.sellerName!,
+      if (statusLabel != null) statusLabel,
     ].join(' · ');
 
     final priceWidget = Text(

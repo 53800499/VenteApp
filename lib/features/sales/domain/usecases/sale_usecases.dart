@@ -84,6 +84,22 @@ class CreateQuickSale {
   }
 }
 
+class DeleteDraftSale {
+  DeleteDraftSale(this._repository);
+
+  final SaleRepository _repository;
+
+  Future<void> call({
+    required AuthSession session,
+    required int saleId,
+  }) {
+    return _repository.deleteDraftSale(
+      shopId: session.shop.id,
+      saleId: saleId,
+    );
+  }
+}
+
 class CancelSale {
   CancelSale(this._repository);
 
@@ -168,6 +184,147 @@ class CreateSaleReplacement {
       shopId: session.shop.id,
       userId: session.user.id,
       input: input,
+    );
+  }
+}
+
+class CreateDraftSale {
+  CreateDraftSale(this._repository);
+
+  final SaleRepository _repository;
+
+  Future<Sale> call({
+    required AuthSession session,
+    required CreateStandardSaleInput input,
+  }) {
+    return _repository.createDraftSale(
+      shopId: session.shop.id,
+      userId: session.user.id,
+      input: input,
+    );
+  }
+}
+
+class SubmitSale {
+  SubmitSale(this._repository);
+
+  final SaleRepository _repository;
+
+  Future<Sale> call({
+    required AuthSession session,
+    required int saleId,
+  }) {
+    return _repository.submitSale(
+      shopId: session.shop.id,
+      userId: session.user.id,
+      saleId: saleId,
+    );
+  }
+}
+
+class UpdatePendingSale {
+  UpdatePendingSale(this._repository);
+
+  final SaleRepository _repository;
+
+  Future<Sale> call({
+    required AuthSession session,
+    required int saleId,
+    required CreateStandardSaleInput input,
+  }) {
+    return _repository.updatePendingSale(
+      shopId: session.shop.id,
+      userId: session.user.id,
+      saleId: saleId,
+      input: input,
+    );
+  }
+}
+
+class ListPendingSales {
+  ListPendingSales(this._repository);
+
+  final SaleRepository _repository;
+
+  Future<List<SaleListRow>> call({
+    required AuthSession session,
+  }) {
+    return _repository.listPendingSales(
+      shopId: session.shop.id,
+    );
+  }
+}
+
+class TakeoverSale {
+  TakeoverSale(this._repository);
+
+  final SaleRepository _repository;
+
+  Future<Sale> call({
+    required AuthSession session,
+    required int saleId,
+  }) {
+    return _repository.takeoverSale(
+      shopId: session.shop.id,
+      saleId: saleId,
+      cashierId: session.user.id,
+    );
+  }
+}
+
+class ReleaseTakeover {
+  ReleaseTakeover(this._repository);
+
+  final SaleRepository _repository;
+
+  Future<Sale> call({
+    required AuthSession session,
+    required int saleId,
+  }) {
+    return _repository.releaseTakeover(
+      shopId: session.shop.id,
+      saleId: saleId,
+      cashierId: session.user.id,
+    );
+  }
+}
+
+class ReturnSale {
+  ReturnSale(this._repository);
+
+  final SaleRepository _repository;
+
+  Future<Sale> call({
+    required AuthSession session,
+    required int saleId,
+    required String reason,
+  }) {
+    return _repository.returnSale(
+      shopId: session.shop.id,
+      saleId: saleId,
+      cashierId: session.user.id,
+      reason: reason,
+    );
+  }
+}
+
+class CompleteSale {
+  CompleteSale(this._repository);
+
+  final SaleRepository _repository;
+
+  Future<Sale> call({
+    required AuthSession session,
+    required int saleId,
+    required PaymentDraft payment,
+    String? note,
+  }) {
+    return _repository.completeSale(
+      shopId: session.shop.id,
+      saleId: saleId,
+      cashierId: session.user.id,
+      payment: payment,
+      note: note,
     );
   }
 }

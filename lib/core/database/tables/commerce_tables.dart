@@ -78,6 +78,14 @@ class Sales extends Table {
   IntColumn get cancelledAt => integer().nullable()();
   IntColumn get cancelledByUserId => integer().nullable().references(Users, #id)();
   TextColumn get cancelReason => text().nullable()();
+  IntColumn get createdBy => integer().nullable().references(Users, #id)();
+  IntColumn get assignedCashierId => integer().nullable().references(Users, #id)();
+  TextColumn get paymentStatus => text().withDefault(const Constant('paid'))();
+  IntColumn get submittedAt => integer().nullable()();
+  IntColumn get processingStartedAt => integer().nullable()();
+  IntColumn get completedAt => integer().nullable()();
+  TextColumn get returnReason => text().nullable()();
+  IntColumn get expiresAt => integer().nullable()();
   IntColumn get version => integer().withDefault(const Constant(1))();
   TextColumn get serverId => text().nullable()();
   IntColumn get syncedAt => integer().nullable()();
@@ -128,6 +136,23 @@ class StockMovements extends Table {
   IntColumn get saleId => integer().nullable().references(Sales, #id)();
   IntColumn get unitCost => integer().nullable()();
   IntColumn get createdAt => integer()();
+}
+
+class StockReservations extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  IntColumn get shopId => integer().references(Shops, #id)();
+  IntColumn get saleId => integer().references(Sales, #id)();
+  IntColumn get productId => integer().references(Products, #id)();
+  IntColumn get quantity => integer()();
+  /// active | released | consumed | expired
+  TextColumn get status => text().withDefault(const Constant('active'))();
+  IntColumn get expiresAt => integer().nullable()();
+  IntColumn get createdAt => integer()();
+  IntColumn get updatedAt => integer()();
+  IntColumn get version => integer().withDefault(const Constant(1))();
+  TextColumn get serverId => text().nullable()();
+  IntColumn get syncedAt => integer().nullable()();
+  TextColumn get syncStatus => text().nullable()();
 }
 
 /// Dernier prix unitaire pratiqué pour un couple client × produit.

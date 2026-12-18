@@ -86,6 +86,7 @@ part 'app_database.g.dart';
   SalesOrderHistoryEntries,
   SaleReplacements,
   SaleReplacementItems,
+  StockReservations,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase({required DatabaseKeyStorage keyStorage})
@@ -94,7 +95,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 48;
+  int get schemaVersion => 49;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -576,6 +577,49 @@ class AppDatabase extends _$AppDatabase {
               cashSessions,
               cashSessions.reviewNote,
             );
+          }
+          if (from < 49) {
+            await _addColumnIfMissing(
+              m,
+              sales,
+              sales.createdBy,
+            );
+            await _addColumnIfMissing(
+              m,
+              sales,
+              sales.assignedCashierId,
+            );
+            await _addColumnIfMissing(
+              m,
+              sales,
+              sales.paymentStatus,
+            );
+            await _addColumnIfMissing(
+              m,
+              sales,
+              sales.submittedAt,
+            );
+            await _addColumnIfMissing(
+              m,
+              sales,
+              sales.processingStartedAt,
+            );
+            await _addColumnIfMissing(
+              m,
+              sales,
+              sales.completedAt,
+            );
+            await _addColumnIfMissing(
+              m,
+              sales,
+              sales.returnReason,
+            );
+            await _addColumnIfMissing(
+              m,
+              sales,
+              sales.expiresAt,
+            );
+            await m.createTable(stockReservations);
           }
         },
       );

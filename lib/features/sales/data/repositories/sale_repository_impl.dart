@@ -168,6 +168,186 @@ class SaleRepositoryImpl implements SaleRepository {
     return sale;
   }
 
+  @override
+  Future<Sale> createDraftSale({
+    required int shopId,
+    required int userId,
+    required CreateStandardSaleInput input,
+  }) async {
+    _validation.assertStandardCart(input.items);
+
+    final snapshots = <({
+      db.Product product,
+      SaleLineDraft line,
+      int lineTotal,
+    })>[];
+
+    for (final line in input.items) {
+      final product = await _local.findProduct(shopId, line.productId);
+      if (product == null) {
+        throw NotFoundFailure('Produit #${line.productId} introuvable.');
+      }
+
+      final unitPrice =
+          line.unitPrice > 0 ? line.unitPrice : product.priceSell;
+      final resolvedLine = SaleLineDraft(
+        productId: line.productId,
+        quantity: line.quantity,
+        unitPrice: unitPrice,
+        lineDiscountAmount: line.lineDiscountAmount,
+      );
+
+      snapshots.add((
+        product: product,
+        line: resolvedLine,
+        lineTotal: _validation.computeLineTotal(resolvedLine),
+      ));
+    }
+
+    final totals = _validation.computeTotals(
+      snapshots.map((s) => s.line).toList(),
+      input.discountAmount,
+      input.payment,
+      requirePayment: false,
+    );
+
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final receiptNumber = await _local.nextReceiptNumber(shopId, timestamp);
+
+    final sale = await _local.createDraftSale(
+      shopId: shopId,
+      userId: userId,
+      receiptNumber: receiptNumber,
+      customerId: input.customerId,
+      totals: totals,
+      snapshots: snapshots,
+      note: input.note,
+      timestamp: timestamp,
+    );
+
+    return sale;
+  }
+
+  @override
+  Future<Sale> submitSale({
+    required int shopId,
+    required int userId,
+    required int saleId,
+  }) {
+    return _local.submitSale(shopId: shopId, userId: userId, saleId: saleId);
+  }
+
+  @override
+  Future<Sale> updatePendingSale({
+    required int shopId,
+    required int userId,
+    required int saleId,
+    required CreateStandardSaleInput input,
+  }) async {
+    _validation.assertStandardCart(input.items);
+
+    final snapshots = <({
+      db.Product product,
+      SaleLineDraft line,
+      int lineTotal,
+    })>[];
+
+    for (final line in input.items) {
+      final product = await _local.findProduct(shopId, line.productId);
+      if (product == null) {
+        throw NotFoundFailure('Produit #${line.productId} introuvable.');
+      }
+
+      final unitPrice =
+          line.unitPrice > 0 ? line.unitPrice : product.priceSell;
+      final resolvedLine = SaleLineDraft(
+        productId: line.productId,
+        quantity: line.quantity,
+        unitPrice: unitPrice,
+        lineDiscountAmount: line.lineDiscountAmount,
+      );
+
+      snapshots.add((
+        product: product,
+        line: resolvedLine,
+        lineTotal: _validation.computeLineTotal(resolvedLine),
+      ));
+    }
+
+    final totals = _validation.computeTotals(
+      snapshots.map((s) => s.line).toList(),
+      input.discountAmount,
+      input.payment,
+      requirePayment: false,
+    );
+
+    return _local.updatePendingSale(
+      shopId: shopId,
+      userId: userId,
+      saleId: saleId,
+      totals: totals,
+      customerId: input.customerId,
+      snapshots: snapshots,
+      note: input.note,
+    );
+  }
+
+  @override
+  Future<List<SaleListRow>> listPendingSales({
+    required int shopId,
+  }) {
+    return _local.listPendingSales(shopId: shopId);
+  }
+
+  @override
+  Future<Sale> takeoverSale({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+  }) {
+    return _local.takeoverSale(shopId: shopId, saleId: saleId, cashierId: cashierId);
+  }
+
+  @override
+  Future<Sale> releaseTakeover({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+  }) {
+    return _local.releaseTakeover(shopId: shopId, saleId: saleId, cashierId: cashierId);
+  }
+
+  @override
+  Future<Sale> returnSale({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+    required String reason,
+  }) {
+    if (reason.trim().isEmpty) {
+      throw const ValidationFailure('Le motif du retour est obligatoire.');
+    }
+    return _local.returnSale(shopId: shopId, saleId: saleId, cashierId: cashierId, reason: reason.trim());
+  }
+
+  @override
+  Future<Sale> completeSale({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+    required PaymentDraft payment,
+    String? note,
+  }) async {
+    await _assertOpenCashSession(shopId);
+    return _local.completeSale(
+      shopId: shopId,
+      saleId: saleId,
+      cashierId: cashierId,
+      payment: payment,
+      note: note,
+    );
+  }
+
   Future<void> _finalizeStandardSaleSync({
     required int shopId,
     required Sale sale,
@@ -410,6 +590,21 @@ class SaleRepositoryImpl implements SaleRepository {
     );
 
     return converted;
+  }
+
+  @override
+  Future<void> deleteDraftSale({
+    required int shopId,
+    required int saleId,
+  }) async {
+    final sale = await _local.findSale(shopId, saleId);
+    if (sale == null) {
+      throw const NotFoundFailure('Vente introuvable.');
+    }
+    if (!sale.isDraft) {
+      throw const ConflictFailure('Seuls les brouillons peuvent être supprimés.');
+    }
+    await _local.deleteDraftSale(shopId: shopId, saleId: saleId);
   }
 
   @override

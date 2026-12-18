@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/di/injection_container.dart';
+import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
@@ -11,6 +12,8 @@ import '../../../sales_analysis/domain/usecases/sales_analysis_usecases.dart';
 import '../../../sales_analysis/presentation/utils/sales_analysis_formatters.dart';
 import '../../domain/entities/sale_entities.dart';
 import '../../domain/entities/sale_pricing_entities.dart';
+import '../../../../shared/enums/permission.dart';
+import '../../../../shared/guards/permission_guard.dart';
 import '../../../../shared/components/empty_list_placeholder.dart';
 import '../../../../shared/components/ui_primitives.dart';
 import '../../../../shared/components/app_header_actions.dart';
@@ -94,6 +97,9 @@ class _NewSalePageState extends State<NewSalePage>
         listProducts: sl(),
         listCustomers: sl(),
         createStandardSale: sl(),
+        createDraftSale: sl(),
+        submitSale: sl(),
+        updatePendingSale: sl(),
         createCustomer: sl(),
         settingsLocal: sl(),
         customerPrices: sl(),
@@ -144,6 +150,25 @@ class _NewSalePageState extends State<NewSalePage>
           if (state.status == NewSaleStatus.success &&
               state.createdSale != null) {
             final sale = state.createdSale!;
+            if (sale.isDraft) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Brouillon de vente enregistré avec succès.'),
+                  backgroundColor: AppColors.seed,
+                ),
+              );
+              Navigator.of(context).pop(true);
+              return;
+            } else if (sale.isPending) {
+              await SaleFeedback.showInformation(
+                context,
+                title: 'Transmise à la caisse',
+                message: 'La vente ${sale.receiptNumber ?? ''} a été transmise à la caisse.\nLes stocks sont réservés.',
+              );
+              if (context.mounted) Navigator.of(context).pop(true);
+              return;
+            }
+
             await SaleFeedback.showSaleRegistered(context, sale: sale);
             if (!context.mounted) return;
             await Navigator.of(context).push(
@@ -549,6 +574,24 @@ class _NewSalePageState extends State<NewSalePage>
       return;
     }
 
+    if (state.discountAmount > state.subtotal) {
+      SaleFeedback.showErrorMessage(
+        context,
+        'La remise ne peut pas dépasser le sous-total.',
+      );
+      return;
+    }
+
+    if (state.paymentMethod == PaymentMethod.cash &&
+        state.cashTendered > 0 &&
+        state.cashTendered < state.netTotal) {
+      SaleFeedback.showErrorMessage(
+        context,
+        'Le montant reçu est inférieur au net à payer.',
+      );
+      return;
+    }
+
     if (state.paymentMethod == PaymentMethod.mixed &&
         state.mixedRemaining != 0) {
       SaleFeedback.showErrorMessage(
@@ -565,11 +608,35 @@ class _NewSalePageState extends State<NewSalePage>
       message: conversion != null
           ? 'Convertir ${conversion.receiptLabel ?? 'la vente'} '
               'pour ${formatFcfa(state.subtotal)} ?'
-          : 'Enregistrer ${formatFcfa(state.subtotal)} '
-              'en ${state.paymentMethod.label} ?',
+          : 'Enregistrer ${formatFcfa(state.netTotal)} '
+              'en ${state.paymentMethod.label}'
+              '${state.changeDue > 0 ? '\nMonnaie à rendre : ${formatFcfa(state.changeDue)}' : ''} ?',
     );
     if (confirmed == true && context.mounted) {
       context.read<NewSaleBloc>().add(const NewSaleSubmitRequested());
+    }
+  }
+
+  Future<void> _confirmSaveDraft(BuildContext context, NewSaleState state) async {
+    if (state.cart.isEmpty) {
+      SaleFeedback.showErrorMessage(context, 'Ajoutez au moins un produit au panier.');
+      return;
+    }
+    context.read<NewSaleBloc>().add(const NewSaleSaveDraftRequested());
+  }
+
+  Future<void> _confirmTransmitToCash(BuildContext context, NewSaleState state) async {
+    if (state.cart.isEmpty) {
+      SaleFeedback.showErrorMessage(context, 'Ajoutez au moins un produit au panier.');
+      return;
+    }
+    final confirmed = await SaleFeedback.confirm(
+      context: context,
+      title: 'Transmettre à la caisse',
+      message: 'Transmettre la vente de ${formatFcfa(state.netTotal)} à la caisse ?\nLes articles sélectionnés seront réservés.',
+    );
+    if (confirmed == true && context.mounted) {
+      context.read<NewSaleBloc>().add(const NewSaleTransmitToCashRequested());
     }
   }
 
@@ -587,7 +654,7 @@ class _NewSalePageState extends State<NewSalePage>
       );
     }
 
-    if (!state.cashSessionOpen) {
+    if (!state.cashSessionOpen && widget.conversion != null) {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.lg),
@@ -631,6 +698,32 @@ class _NewSalePageState extends State<NewSalePage>
 
         // Bannières contextuelles communes (conversion, estimation calculatrice, erreur)
         final topBanners = [
+          if (!state.cashSessionOpen)
+            Material(
+              color: const Color(0xFFFEF3C7),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.md,
+                  vertical: AppSpacing.sm,
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.info_outline_rounded,
+                        size: 18, color: Color(0xFFB45309)),
+                    const SizedBox(width: AppSpacing.sm),
+                    Expanded(
+                      child: Text(
+                        'Caisse fermée : vous pouvez enregistrer en brouillon ou transmettre à la caisse (l\'encaissement direct requiert une caisse ouverte).',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              color: const Color(0xFF92400E),
+                              fontWeight: FontWeight.w600,
+                            ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           if (widget.conversion != null)
             Material(
               color: Theme.of(context).colorScheme.primaryContainer,
@@ -807,6 +900,8 @@ class _NewSalePageState extends State<NewSalePage>
                     setState(() => _step = 1);
                   },
                   onSubmit: () => _confirmSubmit(context, state),
+                  onSaveDraft: () => _confirmSaveDraft(context, state),
+                  onTransmitToCash: () => _confirmTransmitToCash(context, state),
                 ),
               ],
             ),
@@ -2269,7 +2364,8 @@ class _DesktopTicketPanel extends StatelessWidget {
 
                 const Divider(height: 16),
 
-                // Montant Total
+                if (!isConversion) _SaleAdjustments(state: state),
+
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
@@ -2279,47 +2375,25 @@ class _DesktopTicketPanel extends StatelessWidget {
                         color: cs.onSurfaceVariant,
                       ),
                     ),
-                    Text(
-                      formatFcfa(state.subtotal),
-                      style: theme.textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
-                        color: cs.primary,
+                    Flexible(
+                      child: Text(
+                        formatFcfa(isConversion ? state.subtotal : state.netTotal),
+                        textAlign: TextAlign.end,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.headlineSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                          color: cs.primary,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: AppSpacing.sm),
 
-                // Bouton ENCAISSER
-                SizedBox(
-                  height: 48,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                      ),
-                    ),
-                    icon: state.status == NewSaleStatus.submitting
-                        ? SaleFeedback.inlineLoader()
-                        : const Icon(
-                            Icons.point_of_sale_rounded,
-                            size: 20,
-                          ),
-                    label: Text(
-                      isConversion
-                          ? 'VALIDER LA CONVERSION · ${formatFcfa(state.subtotal)}'
-                          : 'ENCAISSER (F2) · ${formatFcfa(state.subtotal)}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 14,
-                        letterSpacing: 0.3,
-                      ),
-                    ),
-                    onPressed: state.cart.isEmpty ||
-                            state.status == NewSaleStatus.submitting
-                        ? null
-                        : onCheckout,
-                  ),
+                _SaleActionButtons(
+                  state: state,
+                  isConversion: isConversion,
+                  onCheckout: onCheckout,
                 ),
               ],
             ),
@@ -2756,11 +2830,13 @@ class _PaymentStep extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Text(
-              'Total à payer : ${formatFcfa(state.subtotal)}',
+              'Net à payer : ${formatFcfa(state.netTotal)}',
               style: Theme.of(context).textTheme.headlineSmall,
             ),
           ),
         ),
+        const SizedBox(height: AppSpacing.md),
+        _SaleAdjustments(state: state),
         const SizedBox(height: AppSpacing.md),
         Text('Mode de paiement', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: AppSpacing.sm),
@@ -3346,6 +3422,144 @@ class _AmountFieldState extends State<_AmountField> {
   }
 }
 
+class _SaleAdjustments extends StatelessWidget {
+  const _SaleAdjustments({required this.state});
+
+  final NewSaleState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _AmountField(
+          label: 'Remise (FCFA)',
+          value: state.discountAmount,
+          onChanged: (v) => context.read<NewSaleBloc>().add(NewSaleDiscountChanged(v)),
+        ),
+        if (state.discountAmount > 0)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+            child: Text(
+              'Sous-total ${formatFcfa(state.subtotal)} − remise ${formatFcfa(state.discountAmount)}',
+              style: Theme.of(context).textTheme.bodySmall,
+            ),
+          ),
+        if (state.paymentMethod == PaymentMethod.cash) ...[
+          _AmountField(
+            label: 'Montant reçu',
+            value: state.cashTendered,
+            onChanged: (v) =>
+                context.read<NewSaleBloc>().add(NewSaleCashTenderedChanged(v)),
+          ),
+          if (state.cashTendered > 0)
+            Padding(
+              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+              child: Text(
+                state.cashTendered < state.netTotal
+                    ? 'Montant insuffisant de ${formatFcfa(state.netTotal - state.cashTendered)}'
+                    : 'Monnaie à rendre : ${formatFcfa(state.changeDue)}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: state.cashTendered < state.netTotal
+                      ? cs.error
+                      : Colors.green.shade700,
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _SaleActionButtons extends StatelessWidget {
+  const _SaleActionButtons({
+    required this.state,
+    required this.isConversion,
+    required this.onCheckout,
+  });
+
+  final NewSaleState state;
+  final bool isConversion;
+  final VoidCallback onCheckout;
+
+  @override
+  Widget build(BuildContext context) {
+    final submitting = state.status == NewSaleStatus.submitting;
+    final busy = state.cart.isEmpty || submitting;
+    final perms = context.read<NewSaleBloc>().session.user.permissions;
+    final canDraft = PermissionGuard.can(perms, Permission.salesCreate);
+    final canSendCash = PermissionGuard.can(perms, Permission.salesSubmit);
+    final canCheckout = PermissionGuard.can(perms, Permission.salesCheckout) ||
+        PermissionGuard.can(perms, Permission.salesComplete) ||
+        PermissionGuard.can(perms, Permission.salesCreate);
+    final amount = isConversion ? state.subtotal : state.netTotal;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (!isConversion && (canDraft || canSendCash)) ...[
+          Row(
+            children: [
+              if (canDraft)
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: busy
+                        ? null
+                        : () => context
+                            .read<NewSaleBloc>()
+                            .add(const NewSaleSaveDraftRequested()),
+                    icon: const Icon(Icons.bookmark_border_rounded, size: 18),
+                    label: const Text('Brouillon', overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+              if (canDraft && canSendCash) const SizedBox(width: AppSpacing.sm),
+              if (canSendCash)
+                Expanded(
+                  child: FilledButton.tonalIcon(
+                    onPressed: busy
+                        ? null
+                        : () => context
+                            .read<NewSaleBloc>()
+                            .add(const NewSaleTransmitToCashRequested()),
+                    icon: const Icon(Icons.send_rounded, size: 18),
+                    label: const Text('À la caisse', overflow: TextOverflow.ellipsis),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+        ],
+        if (canCheckout || isConversion)
+          SizedBox(
+            height: 48,
+            child: FilledButton.icon(
+              onPressed: (busy || (!isConversion && !state.cashSessionOpen))
+                  ? null
+                  : onCheckout,
+              icon: submitting
+                  ? SaleFeedback.inlineLoader()
+                  : const Icon(Icons.point_of_sale_rounded, size: 20),
+              label: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  (!isConversion && !state.cashSessionOpen)
+                      ? 'Caisse fermée (encaissement indisponible)'
+                      : isConversion
+                          ? 'VALIDER · ${formatFcfa(amount)}'
+                          : 'ENCAISSER · ${formatFcfa(amount)}',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
 class _BottomBar extends StatelessWidget {
   const _BottomBar({
     required this.step,
@@ -3353,6 +3567,8 @@ class _BottomBar extends StatelessWidget {
     required this.onBack,
     required this.onNext,
     required this.onSubmit,
+    this.onSaveDraft,
+    this.onTransmitToCash,
     this.isConversion = false,
     this.targetTotal,
   });
@@ -3362,6 +3578,8 @@ class _BottomBar extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onNext;
   final VoidCallback onSubmit;
+  final VoidCallback? onSaveDraft;
+  final VoidCallback? onTransmitToCash;
   final bool isConversion;
   final int? targetTotal;
 
@@ -3374,41 +3592,78 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final submitting = state.status == NewSaleStatus.submitting;
 
+    final perms = context.read<NewSaleBloc>().session.user.permissions;
+    final canDraft = PermissionGuard.can(perms, Permission.salesCreate);
+    final canSendCash = PermissionGuard.can(perms, Permission.salesSubmit);
+    final showSecondary =
+        !isConversion && step == 0 && state.cart.isNotEmpty && (canDraft || canSendCash);
+
     return SafeArea(
       top: false,
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
-        child: Row(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            if (step == 1)
-              TextButton(
-                onPressed: submitting ? null : onBack,
-                child: const Text('Retour'),
-              ),
-            if (!isConversion && step == 0 && state.cart.isNotEmpty) ...[
-              Expanded(
-                child: Text(
-                  formatFcfa(state.subtotal),
-                  style: Theme.of(context).textTheme.titleMedium,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ] else
-              const Spacer(),
-            FilledButton(
-              style: _actionStyle,
-              onPressed: submitting
-                  ? null
-                  : (isConversion
-                      ? onNext
-                      : (step == 0 ? onNext : onSubmit)),
-              child: submitting
-                  ? SaleFeedback.inlineLoader()
-                  : Text(
-                      isConversion
-                          ? 'Valider la conversion'
-                          : (step == 0 ? 'Paiement' : 'Valider la vente'),
+            if (showSecondary) ...[
+              Row(
+                children: [
+                  if (canDraft)
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: submitting ? null : onSaveDraft,
+                        icon: const Icon(Icons.bookmark_border_rounded, size: 18),
+                        label: const Text(
+                          'Brouillon',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
+                  if (canDraft && canSendCash) const SizedBox(width: AppSpacing.sm),
+                  if (canSendCash)
+                    Expanded(
+                      child: FilledButton.tonalIcon(
+                        onPressed: submitting ? null : onTransmitToCash,
+                        icon: const Icon(Icons.send_rounded, size: 18),
+                        label: const Text(
+                          'À la caisse',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            Row(
+              children: [
+                if (step == 1)
+                  TextButton(
+                    onPressed: submitting ? null : onBack,
+                    child: const Text('Retour'),
+                  ),
+                Expanded(
+                  child: FilledButton(
+                    style: _actionStyle,
+                    onPressed: (submitting || (!isConversion && !state.cashSessionOpen))
+                        ? null
+                        : (isConversion
+                            ? onNext
+                            : (step == 0 ? onNext : onSubmit)),
+                    child: submitting
+                        ? SaleFeedback.inlineLoader()
+                        : Text(
+                            (!isConversion && !state.cashSessionOpen)
+                                ? 'Caisse fermée'
+                                : isConversion
+                                    ? 'Valider la conversion'
+                                    : (step == 0 ? 'Encaisser' : 'Valider la vente'),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),

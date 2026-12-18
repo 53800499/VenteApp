@@ -76,6 +76,17 @@ class SaleFeedback {
         details: details,
       );
 
+  static Future<void> showInformation(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) =>
+      showSuccess(
+        context: context,
+        title: title,
+        message: message,
+      );
+
   static Future<void> showSaleRegistered(
     BuildContext context, {
     required Sale sale,

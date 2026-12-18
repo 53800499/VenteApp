@@ -36,10 +36,7 @@ class SalesLocalDatasource {
       ..where(_db.sales.shopId.equals(shopId));
 
     if (filters.status != null) {
-      final statusCode = filters.status == SaleStatus.cancelled
-          ? 'cancelled'
-          : 'completed';
-      query.where(_db.sales.status.equals(statusCode));
+      query.where(_db.sales.status.equals(filters.status!.code));
     }
     if (filters.from != null) {
       query.where(
@@ -63,15 +60,19 @@ class SalesLocalDatasource {
       ])
       ..limit(filters.limit);
 
+    final users = await (_db.select(_db.users)..where((u) => u.shopId.equals(shopId))).get();
+    final userMap = {for (final u in users) u.id: u.name};
+
     final rows = await query.get();
-    return rows
-        .map(
-          (row) => SaleMapper.listRowFromRow(
-            row.readTable(_db.sales),
-            customerName: row.readTableOrNull(_db.customers)?.name,
-          ),
-        )
-        .toList();
+    return rows.map((row) {
+      final s = row.readTable(_db.sales);
+      return SaleMapper.listRowFromRow(
+        s,
+        customerName: row.readTableOrNull(_db.customers)?.name,
+        sellerName: userMap[s.createdBy ?? s.userId],
+        cashierName: userMap[s.assignedCashierId],
+      );
+    }).toList();
   }
 
   Future<Sale?> findSale(int shopId, int saleId) async {
@@ -95,9 +96,14 @@ class SalesLocalDatasource {
           ..orderBy([(i) => OrderingTerm.asc(i.id)]))
         .get();
 
+    final users = await (_db.select(_db.users)..where((u) => u.shopId.equals(shopId))).get();
+    final userMap = {for (final u in users) u.id: u.name};
+
     return SaleMapper.saleFromRow(
       sale: saleRow,
       customerName: row.readTableOrNull(_db.customers)?.name,
+      createdByName: userMap[saleRow.createdBy ?? saleRow.userId],
+      assignedCashierName: userMap[saleRow.assignedCashierId],
       items: items.map(SaleMapper.itemFromRow).toList(),
     );
   }
@@ -191,6 +197,8 @@ class SalesLocalDatasource {
             db.SalesCompanion.insert(
               shopId: shopId,
               userId: userId,
+              createdBy: Value(userId),
+              assignedCashierId: Value(userId),
               customerId: Value(customerId),
               receiptNumber: Value(receiptNumber),
               saleType: const Value('standard'),
@@ -203,6 +211,12 @@ class SalesLocalDatasource {
               amountCredit: Value(totals.amountCredit),
               paymentMethod: Value(paymentMethod.code),
               status: const Value('completed'),
+              paymentStatus: Value(
+                totals.amountCredit > 0
+                    ? (totals.amountPaid > 0 ? 'partially_paid' : 'unpaid')
+                    : 'paid',
+              ),
+              completedAt: Value(ts),
               note: Value(note),
               createdAt: ts,
               updatedAt: Value(ts),
@@ -234,6 +248,487 @@ class SalesLocalDatasource {
               ),
             );
       }
+
+      final sale = await findSale(shopId, saleId);
+      return sale!;
+    });
+  }
+
+  Future<Sale> createDraftSale({
+    required int shopId,
+    required int userId,
+    required String receiptNumber,
+    required int? customerId,
+    required ComputedSaleTotals totals,
+    required List<({
+      db.Product product,
+      SaleLineDraft line,
+      int lineTotal,
+    })> snapshots,
+    String? note,
+    int timestamp = 0,
+  }) async {
+    final ts = timestamp > 0 ? timestamp : nowMs();
+
+    return _db.transaction(() async {
+      final saleId = await _db.into(_db.sales).insert(
+            db.SalesCompanion.insert(
+              shopId: shopId,
+              userId: userId,
+              createdBy: Value(userId),
+              customerId: Value(customerId),
+              receiptNumber: Value(receiptNumber),
+              saleType: const Value('standard'),
+              subtotal: Value(totals.subtotal),
+              discountAmount: Value(totals.discountAmount),
+              totalAmount: totals.totalAmount,
+              amountPaid: const Value(0),
+              amountCash: const Value(0),
+              amountMomo: const Value(0),
+              amountCredit: const Value(0),
+              paymentMethod: const Value('cash'),
+              status: const Value('draft'),
+              paymentStatus: const Value('unpaid'),
+              note: Value(note),
+              createdAt: ts,
+              updatedAt: Value(ts),
+              syncStatus: const Value('pending'),
+            ),
+          );
+
+      for (final snap in snapshots) {
+        await _db.into(_db.saleItems).insert(
+              db.SaleItemsCompanion.insert(
+                saleId: saleId,
+                shopId: shopId,
+                productId: Value(snap.product.id),
+                productName: snap.product.name,
+                quantity: snap.line.quantity.toDouble(),
+                unitPrice: snap.line.unitPrice,
+                unitCost: Value(snap.product.priceBuy ?? 0),
+                discountAmount: Value(snap.line.lineDiscountAmount),
+                lineTotal: snap.lineTotal,
+                createdAt: ts,
+              ),
+            );
+      }
+
+      final sale = await findSale(shopId, saleId);
+      return sale!;
+    });
+  }
+
+  Future<Sale> submitSale({
+    required int shopId,
+    required int userId,
+    required int saleId,
+  }) async {
+    final ts = nowMs();
+
+    return _db.transaction(() async {
+      final saleRow = await (_db.select(_db.sales)
+            ..where((s) => s.id.equals(saleId) & s.shopId.equals(shopId))
+            ..limit(1))
+          .getSingleOrNull();
+      if (saleRow == null) {
+        throw StateError('Vente introuvable.');
+      }
+      if (saleRow.status != 'draft' && saleRow.status != 'returned') {
+        throw StateError('Impossible de soumettre une vente avec le statut "${saleRow.status}".');
+      }
+
+      final items = await (_db.select(_db.saleItems)..where((i) => i.saleId.equals(saleId))).get();
+
+      // Vérifier stock et créer les réservations
+      for (final it in items) {
+        if (it.productId == null) continue;
+        final product = await findProduct(shopId, it.productId!);
+        if (product == null) continue;
+
+        // Récupérer les réservations actives d'autres ventes
+        final otherReservations = await (_db.select(_db.stockReservations)
+              ..where((r) =>
+                  r.shopId.equals(shopId) &
+                  r.productId.equals(product.id) &
+                  r.status.equals('active') &
+                  r.saleId.isNotValue(saleId)))
+            .get();
+        final reservedByOthers = otherReservations.fold<int>(0, (sum, r) => sum + r.quantity);
+        final netAvailable = product.quantityInStock - reservedByOthers;
+
+        if (netAvailable < it.quantity.round()) {
+          throw StateError('Stock insuffisant pour ${product.name} (disponible : $netAvailable).');
+        }
+      }
+
+      // Libérer les anciennes réservations de cette vente
+      await (_db.update(_db.stockReservations)
+            ..where((r) => r.shopId.equals(shopId) & r.saleId.equals(saleId) & r.status.equals('active')))
+          .write(db.StockReservationsCompanion(
+            status: const Value('released'),
+            updatedAt: Value(ts),
+          ));
+
+      // Créer les nouvelles réservations actives
+      for (final it in items) {
+        if (it.productId == null) continue;
+        await _db.into(_db.stockReservations).insert(
+              db.StockReservationsCompanion.insert(
+                shopId: shopId,
+                saleId: saleId,
+                productId: it.productId!,
+                quantity: it.quantity.round(),
+                status: const Value('active'),
+                createdAt: ts,
+                updatedAt: ts,
+                syncStatus: const Value('pending'),
+              ),
+            );
+      }
+
+      // Mettre à jour la vente
+      await (_db.update(_db.sales)..where((s) => s.id.equals(saleId))).write(
+        db.SalesCompanion(
+          status: const Value('pending'),
+          assignedCashierId: const Value(null),
+          returnReason: const Value(null),
+          submittedAt: Value(ts),
+          version: Value(saleRow.version + 1),
+          updatedAt: Value(ts),
+          syncStatus: const Value('pending'),
+        ),
+      );
+
+      final sale = await findSale(shopId, saleId);
+      return sale!;
+    });
+  }
+
+  Future<Sale> updatePendingSale({
+    required int shopId,
+    required int userId,
+    required int saleId,
+    required ComputedSaleTotals totals,
+    required int? customerId,
+    required List<({
+      db.Product product,
+      SaleLineDraft line,
+      int lineTotal,
+    })> snapshots,
+    String? note,
+  }) async {
+    final ts = nowMs();
+
+    return _db.transaction(() async {
+      final saleRow = await (_db.select(_db.sales)
+            ..where((s) => s.id.equals(saleId) & s.shopId.equals(shopId))
+            ..limit(1))
+          .getSingleOrNull();
+      if (saleRow == null) throw StateError('Vente introuvable.');
+      if (saleRow.status != 'pending') {
+        throw StateError('Seule une vente en attente peut être modifiée.');
+      }
+
+      // Vérifier stock
+      for (final snap in snapshots) {
+        final otherReservations = await (_db.select(_db.stockReservations)
+              ..where((r) =>
+                  r.shopId.equals(shopId) &
+                  r.productId.equals(snap.product.id) &
+                  r.status.equals('active') &
+                  r.saleId.isNotValue(saleId)))
+            .get();
+        final reserved = otherReservations.fold<int>(0, (sum, r) => sum + r.quantity);
+        final netAvailable = snap.product.quantityInStock - reserved;
+        if (netAvailable < snap.line.quantity) {
+          throw StateError('Stock insuffisant pour ${snap.product.name} (disponible : $netAvailable).');
+        }
+      }
+
+      // Remplacer réservations
+      await (_db.update(_db.stockReservations)
+            ..where((r) => r.shopId.equals(shopId) & r.saleId.equals(saleId) & r.status.equals('active')))
+          .write(db.StockReservationsCompanion(
+            status: const Value('released'),
+            updatedAt: Value(ts),
+          ));
+
+      for (final snap in snapshots) {
+        await _db.into(_db.stockReservations).insert(
+              db.StockReservationsCompanion.insert(
+                shopId: shopId,
+                saleId: saleId,
+                productId: snap.product.id,
+                quantity: snap.line.quantity,
+                status: const Value('active'),
+                createdAt: ts,
+                updatedAt: ts,
+                syncStatus: const Value('pending'),
+              ),
+            );
+      }
+
+      // Remplacer les items
+      await (_db.delete(_db.saleItems)..where((i) => i.saleId.equals(saleId))).go();
+      for (final snap in snapshots) {
+        await _db.into(_db.saleItems).insert(
+              db.SaleItemsCompanion.insert(
+                saleId: saleId,
+                shopId: shopId,
+                productId: Value(snap.product.id),
+                productName: snap.product.name,
+                quantity: snap.line.quantity.toDouble(),
+                unitPrice: snap.line.unitPrice,
+                unitCost: Value(snap.product.priceBuy ?? 0),
+                discountAmount: Value(snap.line.lineDiscountAmount),
+                lineTotal: snap.lineTotal,
+                createdAt: ts,
+              ),
+            );
+      }
+
+      // Mettre à jour la vente
+      await (_db.update(_db.sales)..where((s) => s.id.equals(saleId))).write(
+        db.SalesCompanion(
+          customerId: Value(customerId),
+          subtotal: Value(totals.subtotal),
+          discountAmount: Value(totals.discountAmount),
+          totalAmount: Value(totals.totalAmount),
+          note: Value(note),
+          version: Value(saleRow.version + 1),
+          updatedAt: Value(ts),
+          syncStatus: const Value('pending'),
+        ),
+      );
+
+      final sale = await findSale(shopId, saleId);
+      return sale!;
+    });
+  }
+
+  Future<List<SaleListRow>> listPendingSales({required int shopId}) async {
+    return listSales(
+      shopId: shopId,
+      filters: const SaleListFilters(status: SaleStatus.pending, limit: 100),
+    );
+  }
+
+  Future<Sale> takeoverSale({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+  }) async {
+    final ts = nowMs();
+
+    return _db.transaction(() async {
+      final saleRow = await (_db.select(_db.sales)
+            ..where((s) => s.id.equals(saleId) & s.shopId.equals(shopId))
+            ..limit(1))
+          .getSingleOrNull();
+      if (saleRow == null) throw StateError('Vente introuvable.');
+
+      if (saleRow.status == 'processing') {
+        if (saleRow.assignedCashierId == cashierId) {
+          final sale = await findSale(shopId, saleId);
+          return sale!;
+        }
+        throw StateError('Cette vente est déjà prise en charge par un autre caissier.');
+      }
+
+      if (saleRow.status != 'pending') {
+        throw StateError('Impossible de prendre en charge une vente avec le statut "${saleRow.status}".');
+      }
+
+      await (_db.update(_db.sales)..where((s) => s.id.equals(saleId))).write(
+        db.SalesCompanion(
+          status: const Value('processing'),
+          assignedCashierId: Value(cashierId),
+          processingStartedAt: Value(ts),
+          version: Value(saleRow.version + 1),
+          updatedAt: Value(ts),
+          syncStatus: const Value('pending'),
+        ),
+      );
+
+      final sale = await findSale(shopId, saleId);
+      return sale!;
+    });
+  }
+
+  Future<Sale> releaseTakeover({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+  }) async {
+    final ts = nowMs();
+
+    return _db.transaction(() async {
+      final saleRow = await (_db.select(_db.sales)
+            ..where((s) => s.id.equals(saleId) & s.shopId.equals(shopId))
+            ..limit(1))
+          .getSingleOrNull();
+      if (saleRow == null) throw StateError('Vente introuvable.');
+
+      await (_db.update(_db.sales)..where((s) => s.id.equals(saleId))).write(
+        db.SalesCompanion(
+          status: const Value('pending'),
+          assignedCashierId: const Value(null),
+          version: Value(saleRow.version + 1),
+          updatedAt: Value(ts),
+          syncStatus: const Value('pending'),
+        ),
+      );
+
+      final sale = await findSale(shopId, saleId);
+      return sale!;
+    });
+  }
+
+  Future<Sale> returnSale({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+    required String reason,
+  }) async {
+    final ts = nowMs();
+
+    return _db.transaction(() async {
+      final saleRow = await (_db.select(_db.sales)
+            ..where((s) => s.id.equals(saleId) & s.shopId.equals(shopId))
+            ..limit(1))
+          .getSingleOrNull();
+      if (saleRow == null) throw StateError('Vente introuvable.');
+
+      await (_db.update(_db.sales)..where((s) => s.id.equals(saleId))).write(
+        db.SalesCompanion(
+          status: const Value('returned'),
+          returnReason: Value(reason),
+          version: Value(saleRow.version + 1),
+          updatedAt: Value(ts),
+          syncStatus: const Value('pending'),
+        ),
+      );
+
+      final sale = await findSale(shopId, saleId);
+      return sale!;
+    });
+  }
+
+  Future<Sale> completeSale({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+    required PaymentDraft payment,
+    String? note,
+  }) async {
+    final ts = nowMs();
+
+    return _db.transaction(() async {
+      final lotDs = InventoryLotLocalDatasource(_db);
+      final saleRow = await (_db.select(_db.sales)
+            ..where((s) => s.id.equals(saleId) & s.shopId.equals(shopId))
+            ..limit(1))
+          .getSingleOrNull();
+      if (saleRow == null) throw StateError('Vente introuvable.');
+
+      final items = await (_db.select(_db.saleItems)..where((i) => i.saleId.equals(saleId))).get();
+
+      // Décrémenter le stock physique pour chaque ligne
+      for (final it in items) {
+        if (it.productId == null) continue;
+        final product = await findProduct(shopId, it.productId!);
+        if (product == null) continue;
+
+        final qty = it.quantity.round();
+        final quantityBefore = product.quantityInStock;
+
+        final slices = await lotDs.allocateFifo(
+          shopId: shopId,
+          productId: product.id,
+          quantity: qty,
+          allowDeficit: false,
+          estimatedUnitCost: product.priceBuy ?? 0,
+        );
+        final unitCost = InventoryLotLocalDatasource.weightedUnitCost(slices);
+
+        await lotDs.recordSaleItemAllocations(
+          shopId: shopId,
+          saleItemId: it.id,
+          slices: slices,
+        );
+
+        final productAfter = await findProduct(shopId, product.id);
+        final quantityAfter = productAfter?.quantityInStock ?? (quantityBefore - qty);
+
+        if (productAfter != null) {
+          await (_db.update(_db.products)..where((p) => p.id.equals(product.id))).write(
+            db.ProductsCompanion(
+              version: Value(productAfter.version + 1),
+              updatedAt: Value(ts),
+            ),
+          );
+        }
+
+        await _db.into(_db.stockMovements).insert(
+              db.StockMovementsCompanion.insert(
+                shopId: shopId,
+                productId: product.id,
+                userId: cashierId,
+                type: 'sale',
+                quantityChange: -qty,
+                quantityBefore: quantityBefore,
+                quantityAfter: quantityAfter,
+                saleId: Value(saleId),
+                unitCost: Value(unitCost),
+                createdAt: ts,
+              ),
+            );
+      }
+
+      // Consommer les réservations
+      await (_db.update(_db.stockReservations)
+            ..where((r) => r.shopId.equals(shopId) & r.saleId.equals(saleId) & r.status.equals('active')))
+          .write(db.StockReservationsCompanion(
+            status: const Value('consumed'),
+            updatedAt: Value(ts),
+          ));
+
+      // Créer la dette si applicable
+      if (payment.amountCredit > 0 && saleRow.customerId != null) {
+        await _db.into(_db.debts).insert(
+              db.DebtsCompanion.insert(
+                shopId: shopId,
+                customerId: saleRow.customerId!,
+                saleId: Value(saleId),
+                originalAmount: payment.amountCredit,
+                amountRemaining: payment.amountCredit,
+                createdAt: ts,
+              ),
+            );
+      }
+
+      final amountPaid = payment.amountCash + payment.amountMomo;
+      final paymentStatus = payment.amountCredit > 0
+          ? (amountPaid > 0 ? 'partially_paid' : 'unpaid')
+          : 'paid';
+
+      await (_db.update(_db.sales)..where((s) => s.id.equals(saleId))).write(
+        db.SalesCompanion(
+          status: const Value('completed'),
+          assignedCashierId: Value(saleRow.assignedCashierId ?? cashierId),
+          paymentStatus: Value(paymentStatus),
+          amountPaid: Value(amountPaid),
+          amountCash: Value(payment.amountCash),
+          amountMomo: Value(payment.amountMomo),
+          amountCredit: Value(payment.amountCredit),
+          paymentMethod: Value(payment.method.code),
+          note: note != null ? Value(note) : const Value.absent(),
+          completedAt: Value(ts),
+          version: Value(saleRow.version + 1),
+          updatedAt: Value(ts),
+          syncStatus: const Value('pending'),
+        ),
+      );
 
       final sale = await findSale(shopId, saleId);
       return sale!;
@@ -329,6 +824,31 @@ class SalesLocalDatasource {
     });
   }
 
+
+  Future<void> deleteDraftSale({
+    required int shopId,
+    required int saleId,
+  }) async {
+    await _db.transaction(() async {
+      final saleRow = await (_db.select(_db.sales)
+            ..where((s) => s.id.equals(saleId) & s.shopId.equals(shopId))
+            ..limit(1))
+          .getSingleOrNull();
+      if (saleRow == null) {
+        throw StateError('Vente introuvable.');
+      }
+      if (saleRow.status != 'draft') {
+        throw StateError('Seuls les brouillons peuvent être supprimés.');
+      }
+      await (_db.delete(_db.saleItems)..where((i) => i.saleId.equals(saleId)))
+          .go();
+      await (_db.delete(_db.stockReservations)
+            ..where((r) => r.shopId.equals(shopId) & r.saleId.equals(saleId)))
+          .go();
+      await (_db.delete(_db.sales)..where((s) => s.id.equals(saleId))).go();
+    });
+  }
+
   Future<void> cancelSale({
     required int shopId,
     required int userId,
@@ -345,7 +865,8 @@ class SalesLocalDatasource {
           .getSingleOrNull();
       if (saleRow == null) return;
 
-      if (saleRow.saleType == 'standard') {
+      if (saleRow.saleType == 'standard' &&
+          (saleRow.status == 'completed' || saleRow.status == 'partial')) {
         final items = await (_db.select(_db.saleItems)
               ..where((i) => i.saleId.equals(saleId)))
             .get();
@@ -399,6 +920,18 @@ class SalesLocalDatasource {
                 ),
               );
         }
+      } else if (saleRow.status == 'pending' || saleRow.status == 'processing') {
+        await (_db.update(_db.stockReservations)
+              ..where((r) =>
+                  r.shopId.equals(shopId) &
+                  r.saleId.equals(saleId) &
+                  r.status.equals('active')))
+            .write(
+          db.StockReservationsCompanion(
+            status: const Value('released'),
+            updatedAt: Value(timestamp),
+          ),
+        );
       }
 
       final debt = await findDebtBySale(shopId, saleId);

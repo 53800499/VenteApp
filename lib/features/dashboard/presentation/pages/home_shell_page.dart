@@ -61,6 +61,7 @@ import '../bloc/dashboard_bloc.dart';
 import '../models/sidebar_destination.dart';
 import '../widgets/desktop_breadcrumb_header.dart';
 import '../widgets/desktop_sidebar.dart';
+import '../../../../shared/widgets/desktop_shell_scope.dart';
 import 'dashboard_page.dart';
 
 class HomeShellPage extends StatefulWidget {
@@ -811,7 +812,12 @@ class _HomeShellPageState extends State<HomeShellPage> {
                             useFxPrimary: useFx,
                           ),
                           const OfflineModeBanner(showWhenSynced: true),
-                          Expanded(child: _buildDesktopContent()),
+                          Expanded(
+                            child: DesktopShellScope(
+                              isInsideShell: true,
+                              child: _buildDesktopContent(),
+                            ),
+                          ),
                         ],
                       ),
                     ),

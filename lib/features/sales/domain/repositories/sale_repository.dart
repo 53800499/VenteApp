@@ -30,12 +30,67 @@ abstract class SaleRepository {
     required CreateQuickSaleInput input,
   });
 
+  Future<Sale> createDraftSale({
+    required int shopId,
+    required int userId,
+    required CreateStandardSaleInput input,
+  });
+
+  Future<Sale> submitSale({
+    required int shopId,
+    required int userId,
+    required int saleId,
+  });
+
+  Future<Sale> updatePendingSale({
+    required int shopId,
+    required int userId,
+    required int saleId,
+    required CreateStandardSaleInput input,
+  });
+
+  Future<List<SaleListRow>> listPendingSales({
+    required int shopId,
+  });
+
+  Future<Sale> takeoverSale({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+  });
+
+  Future<Sale> releaseTakeover({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+  });
+
+  Future<Sale> returnSale({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+    required String reason,
+  });
+
+  Future<Sale> completeSale({
+    required int shopId,
+    required int saleId,
+    required int cashierId,
+    required PaymentDraft payment,
+    String? note,
+  });
+
   Future<void> cancelSale({
     required int shopId,
     required int userId,
     required int saleId,
     required String reason,
     required bool isOwner,
+  });
+
+  Future<void> deleteDraftSale({
+    required int shopId,
+    required int saleId,
   });
 
   Future<Sale> convertQuickSaleToStandard({

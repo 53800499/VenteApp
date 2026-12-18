@@ -81,6 +81,24 @@ final class NewSaleSearchChanged extends NewSaleEvent {
   List<Object?> get props => [query];
 }
 
+final class NewSaleDiscountChanged extends NewSaleEvent {
+  const NewSaleDiscountChanged(this.amount);
+
+  final int amount;
+
+  @override
+  List<Object?> get props => [amount];
+}
+
+final class NewSaleCashTenderedChanged extends NewSaleEvent {
+  const NewSaleCashTenderedChanged(this.amount);
+
+  final int amount;
+
+  @override
+  List<Object?> get props => [amount];
+}
+
 final class NewSaleMixedAmountsChanged extends NewSaleEvent {
   const NewSaleMixedAmountsChanged({
     this.amountCash,
@@ -142,4 +160,32 @@ final class NewSaleLineUnitPriceChanged extends NewSaleEvent {
 /// Sauvegarde le brouillon si l'utilisateur quitte sans valider la vente.
 final class NewSaleDraftAbandonRequested extends NewSaleEvent {
   const NewSaleDraftAbandonRequested();
+}
+
+/// Enregistre la vente sous forme de brouillon sans impacter le stock
+final class NewSaleSaveDraftRequested extends NewSaleEvent {
+  const NewSaleSaveDraftRequested({this.note});
+  final String? note;
+
+  @override
+  List<Object?> get props => [note];
+}
+
+/// Enregistre et transmet la vente à la caisse (réserve le stock)
+final class NewSaleTransmitToCashRequested extends NewSaleEvent {
+  const NewSaleTransmitToCashRequested({this.note});
+  final String? note;
+
+  @override
+  List<Object?> get props => [note];
+}
+
+/// Met à jour une vente existante en statut pending
+final class NewSaleUpdatePendingRequested extends NewSaleEvent {
+  const NewSaleUpdatePendingRequested({required this.saleId, this.note});
+  final int saleId;
+  final String? note;
+
+  @override
+  List<Object?> get props => [saleId, note];
 }

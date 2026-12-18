@@ -86,8 +86,8 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
       return _sortAscending ? a.id.compareTo(b.id) : b.id.compareTo(a.id);
     });
 
-    // Calculs de synthèse
-    final completedSales = allSales.where((s) => s.status != SaleStatus.cancelled);
+    // Calculs de synthèse (uniquement les ventes finalisées)
+    final completedSales = allSales.where((s) => s.status == SaleStatus.completed);
     final totalRevenue = completedSales.fold<int>(0, (sum, s) => sum + s.totalAmount);
 
     return LayoutBuilder(
@@ -378,6 +378,70 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
               const SizedBox(width: AppSpacing.xs),
               FilterChip(
                 avatar: const Icon(
+                  Icons.hourglass_top_rounded,
+                  size: 14,
+                  color: Color(0xFFD97706),
+                ),
+                label: const Text('En attente'),
+                selected: _filterStatus == SaleStatus.pending,
+                onSelected: (selected) {
+                  setState(() {
+                    _filterStatus = selected ? SaleStatus.pending : null;
+                  });
+                },
+                visualDensity: VisualDensity.compact,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              FilterChip(
+                avatar: const Icon(
+                  Icons.sync_rounded,
+                  size: 14,
+                  color: Color(0xFF2563EB),
+                ),
+                label: const Text('En caisse'),
+                selected: _filterStatus == SaleStatus.processing,
+                onSelected: (selected) {
+                  setState(() {
+                    _filterStatus = selected ? SaleStatus.processing : null;
+                  });
+                },
+                visualDensity: VisualDensity.compact,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              FilterChip(
+                avatar: const Icon(
+                  Icons.bookmark_border_rounded,
+                  size: 14,
+                  color: Color(0xFF64748B),
+                ),
+                label: const Text('Brouillons'),
+                selected: _filterStatus == SaleStatus.draft,
+                onSelected: (selected) {
+                  setState(() {
+                    _filterStatus = selected ? SaleStatus.draft : null;
+                  });
+                },
+                visualDensity: VisualDensity.compact,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              FilterChip(
+                avatar: const Icon(
+                  Icons.assignment_return_rounded,
+                  size: 14,
+                  color: Color(0xFFE11D48),
+                ),
+                label: const Text('Retournées'),
+                selected: _filterStatus == SaleStatus.returned,
+                onSelected: (selected) {
+                  setState(() {
+                    _filterStatus = selected ? SaleStatus.returned : null;
+                  });
+                },
+                visualDensity: VisualDensity.compact,
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              FilterChip(
+                avatar: const Icon(
                   Icons.cancel_outlined,
                   size: 14,
                   color: AppColors.danger,
@@ -652,39 +716,7 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
           ),
 
           // 6. Statut
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: isCancelled
-                  ? AppColors.danger.withValues(alpha: 0.12)
-                  : AppColors.success.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-              border: Border.all(
-                color: isCancelled
-                    ? AppColors.danger.withValues(alpha: 0.4)
-                    : AppColors.success.withValues(alpha: 0.4),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(
-                  isCancelled ? Icons.close_rounded : Icons.check_circle_rounded,
-                  size: 12,
-                  color: isCancelled ? AppColors.danger : AppColors.success,
-                ),
-                const SizedBox(width: 4),
-                Text(
-                  isCancelled ? 'Annulée' : 'Validée',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: isCancelled ? AppColors.danger : AppColors.success,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _buildStatusBadge(sale.status, scheme),
 
           // 7. Action
           IconButton(
@@ -702,6 +734,44 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
       rows: rows,
       itemsPerPage: 15,
       minWidth: 940,
+    );
+  }
+
+  Widget _buildStatusBadge(SaleStatus status, ColorScheme cs) {
+    final (Color color, IconData icon, String label) = switch (status) {
+      SaleStatus.completed => (AppColors.success, Icons.check_circle_rounded, 'Validée'),
+      SaleStatus.cancelled => (AppColors.danger, Icons.close_rounded, 'Annulée'),
+      SaleStatus.draft => (const Color(0xFF64748B), Icons.bookmark_border_rounded, 'Brouillon'),
+      SaleStatus.pending => (const Color(0xFFD97706), Icons.hourglass_top_rounded, 'En attente'),
+      SaleStatus.processing => (const Color(0xFF2563EB), Icons.sync_rounded, 'En caisse'),
+      SaleStatus.returned => (const Color(0xFFE11D48), Icons.assignment_return_rounded, 'Retournée'),
+      SaleStatus.partial => (const Color(0xFFF59E0B), Icons.pie_chart_outline_rounded, 'Partielle'),
+    };
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(
+          color: color.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: color),
+          const SizedBox(width: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

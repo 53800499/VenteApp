@@ -64,6 +64,36 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
         Permission.salesCreate,
       );
 
+  bool get _canSubmitToCash => PermissionGuard.can(
+        widget.session.user.permissions,
+        Permission.salesSubmit,
+      );
+
+  bool get _canTakeover => PermissionGuard.can(
+        widget.session.user.permissions,
+        Permission.salesTakeover,
+      );
+
+  bool get _canReturn => PermissionGuard.can(
+        widget.session.user.permissions,
+        Permission.salesReturn,
+      );
+
+  bool get _canCheckout =>
+      PermissionGuard.can(
+        widget.session.user.permissions,
+        Permission.salesCheckout,
+      ) ||
+      PermissionGuard.can(
+        widget.session.user.permissions,
+        Permission.salesComplete,
+      );
+
+  bool get _canDeleteDraft => PermissionGuard.can(
+        widget.session.user.permissions,
+        Permission.salesCreate,
+      );
+
   @override
   void initState() {
     super.initState();
@@ -174,6 +204,441 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
     }
   }
 
+  Future<void> _submitToCash() async {
+    final confirmed = await SaleFeedback.confirm(
+      context: context,
+      title: 'Transmettre à la caisse',
+      message: 'Transmettre cette vente à la caisse pour encaissement ? Les stocks seront réservés.',
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _cancelling = true);
+    try {
+      await sl<SubmitSale>()(
+        session: widget.session,
+        saleId: widget.saleId,
+      );
+      if (!mounted) return;
+      await SaleFeedback.showSuccess(
+        context: context,
+        title: 'Vente transmise',
+        message: 'La vente est en attente à la caisse et le stock est réservé.',
+      );
+      if (mounted) await _refreshSale();
+    } on Failure catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Transmission impossible',
+          message: e.message,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Transmission impossible',
+          message: e.toString(),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  Future<void> _deleteDraft() async {
+    final confirmed = await SaleFeedback.confirm(
+      context: context,
+      title: 'Supprimer le brouillon',
+      message: 'Ce brouillon sera définitivement supprimé.',
+      confirmLabel: 'Supprimer',
+      isDestructive: true,
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _cancelling = true);
+    try {
+      await sl<DeleteDraftSale>()(
+        session: widget.session,
+        saleId: widget.saleId,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pop(true);
+    } on Failure catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Suppression impossible',
+          message: e.message,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Suppression impossible',
+          message: e.toString(),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  Future<void> _takeoverSale() async {
+    setState(() => _cancelling = true);
+    try {
+      await sl<TakeoverSale>()(
+        session: widget.session,
+        saleId: widget.saleId,
+      );
+      if (!mounted) return;
+      await SaleFeedback.showSuccess(
+        context: context,
+        title: 'Prise en charge confirmée',
+        message: 'Vous êtes désormais le caissier responsable de cette vente.',
+      );
+      if (mounted) await _refreshSale();
+    } on Failure catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Prise en charge impossible',
+          message: e.message,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Prise en charge impossible',
+          message: e.toString(),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  Future<void> _releaseTakeover() async {
+    final confirmed = await SaleFeedback.confirm(
+      context: context,
+      title: 'Libérer la prise en charge',
+      message: 'Remettre cette vente dans la file d\'attente de la caisse ?',
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _cancelling = true);
+    try {
+      await sl<ReleaseTakeover>()(
+        session: widget.session,
+        saleId: widget.saleId,
+      );
+      if (!mounted) return;
+      if (mounted) await _refreshSale();
+    } on Failure catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Action impossible',
+          message: e.message,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  Future<void> _returnToSeller() async {
+    final reason = await SaleFeedback.confirmWithReason(
+      context: context,
+      title: 'Retourner au vendeur',
+      hint: 'Motif obligatoire (ex. quantité erronée)',
+      confirmLabel: 'Retourner au vendeur',
+    );
+    if (reason == null || reason.trim().isEmpty || !mounted) return;
+
+    setState(() => _cancelling = true);
+    try {
+      await sl<ReturnSale>()(
+        session: widget.session,
+        saleId: widget.saleId,
+        reason: reason.trim(),
+      );
+      if (!mounted) return;
+      await SaleFeedback.showSuccess(
+        context: context,
+        title: 'Vente retournée',
+        message: 'La vente a été renvoyée au vendeur avec votre motif.',
+      );
+      if (mounted) await _refreshSale();
+    } on Failure catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Retour impossible',
+          message: e.message,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Retour impossible',
+          message: e.toString(),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
+  Future<void> _completeCheckout() async {
+    final sale = _sale;
+    if (sale == null) return;
+
+    PaymentMethod selectedMethod = PaymentMethod.cash;
+    int amountCash = sale.totalAmount;
+    int amountMomo = 0;
+    int amountCredit = 0;
+    int amountReceived = sale.totalAmount;
+    String? dialogError;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            final cs = Theme.of(ctx).colorScheme;
+            return AlertDialog(
+              title: Row(
+                children: [
+                  Icon(Icons.point_of_sale_rounded, color: cs.primary),
+                  const SizedBox(width: 8),
+                  const Text('Encaissement de la vente'),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Total à encaisser : ${formatFcfa(sale.totalAmount)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                    ),
+                    const SizedBox(height: 12),
+                    const Text('Moyen de paiement :', style: TextStyle(fontWeight: FontWeight.w600)),
+                    const SizedBox(height: 6),
+                    DropdownButtonFormField<PaymentMethod>(
+                      value: selectedMethod,
+                      decoration: const InputDecoration(border: OutlineInputBorder()),
+                      items: PaymentMethod.values.map((m) {
+                        return DropdownMenuItem(value: m, child: Text(m.label));
+                      }).toList(),
+                      onChanged: (val) {
+                        if (val != null) {
+                          setDialogState(() {
+                            selectedMethod = val;
+                            dialogError = null;
+                            amountReceived = sale.totalAmount;
+                            if (val == PaymentMethod.cash || val == PaymentMethod.mixed) {
+                              amountCash = sale.totalAmount;
+                              amountMomo = 0;
+                              amountCredit = 0;
+                            } else if (val == PaymentMethod.mtnMomo || val == PaymentMethod.moovMoney) {
+                              amountCash = 0;
+                              amountMomo = sale.totalAmount;
+                              amountCredit = 0;
+                            } else if (val == PaymentMethod.credit) {
+                              amountCash = 0;
+                              amountMomo = 0;
+                              amountCredit = sale.totalAmount;
+                            }
+                          });
+                        }
+                      },
+                    ),
+                    if (selectedMethod == PaymentMethod.cash) ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        initialValue: '$amountReceived',
+                        decoration: const InputDecoration(
+                          labelText: 'Montant reçu',
+                          border: OutlineInputBorder(),
+                        ),
+                        keyboardType: TextInputType.number,
+                        onChanged: (text) {
+                          setDialogState(() {
+                            amountReceived = int.tryParse(text) ?? 0;
+                            dialogError = null;
+                          });
+                        },
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        amountReceived >= sale.totalAmount
+                            ? 'Monnaie à rendre : ${formatFcfa(amountReceived - sale.totalAmount)}'
+                            : 'Montant insuffisant',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w700,
+                          color: amountReceived >= sale.totalAmount
+                              ? Colors.green.shade700
+                              : cs.error,
+                        ),
+                      ),
+                    ],
+                    if (selectedMethod == PaymentMethod.mixed) ...[
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        initialValue: '$amountCash',
+                        decoration: const InputDecoration(
+                          labelText: 'Espèces',
+                          border: OutlineInputBorder(),
+                        ),
+                        keyboardType: TextInputType.number,
+                        onChanged: (text) => setDialogState(() {
+                          amountCash = int.tryParse(text) ?? 0;
+                          dialogError = null;
+                        }),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        initialValue: '$amountMomo',
+                        decoration: const InputDecoration(
+                          labelText: 'Mobile Money',
+                          border: OutlineInputBorder(),
+                        ),
+                        keyboardType: TextInputType.number,
+                        onChanged: (text) => setDialogState(() {
+                          amountMomo = int.tryParse(text) ?? 0;
+                          dialogError = null;
+                        }),
+                      ),
+                      const SizedBox(height: 8),
+                      TextFormField(
+                        initialValue: '$amountCredit',
+                        decoration: const InputDecoration(
+                          labelText: 'Crédit',
+                          border: OutlineInputBorder(),
+                        ),
+                        keyboardType: TextInputType.number,
+                        onChanged: (text) => setDialogState(() {
+                          amountCredit = int.tryParse(text) ?? 0;
+                          dialogError = null;
+                        }),
+                      ),
+                    ],
+                    if (dialogError != null) ...[
+                      const SizedBox(height: 8),
+                      Text(dialogError!, style: TextStyle(color: cs.error)),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop(false),
+                  child: const Text('Annuler'),
+                ),
+                FilledButton.icon(
+                  onPressed: () {
+                    if (selectedMethod == PaymentMethod.cash &&
+                        amountReceived < sale.totalAmount) {
+                      setDialogState(() {
+                        dialogError = 'Le montant reçu est inférieur au total.';
+                      });
+                      return;
+                    }
+                    if (selectedMethod == PaymentMethod.mixed &&
+                        amountCash + amountMomo + amountCredit != sale.totalAmount) {
+                      setDialogState(() {
+                        dialogError =
+                            'Espèces + Mobile Money + crédit doivent égaler le total.';
+                      });
+                      return;
+                    }
+                    if (selectedMethod == PaymentMethod.credit &&
+                        sale.customerId == null) {
+                      setDialogState(() {
+                        dialogError = 'Un client est requis pour une vente à crédit.';
+                      });
+                      return;
+                    }
+                    Navigator.of(ctx).pop(true);
+                  },
+                  icon: const Icon(Icons.check_rounded),
+                  label: const Text('Confirmer l\'encaissement'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _cancelling = true);
+    try {
+      final payment = PaymentDraft(
+        method: selectedMethod,
+        amountCash: amountCash,
+        amountMomo: amountMomo,
+        amountCredit: amountCredit,
+      );
+
+      final completedSale = await sl<CompleteSale>()(
+        session: widget.session,
+        saleId: widget.saleId,
+        payment: payment,
+      );
+
+      if (!mounted) return;
+      final change = selectedMethod == PaymentMethod.cash &&
+              amountReceived > sale.totalAmount
+          ? amountReceived - sale.totalAmount
+          : 0;
+      await SaleFeedback.showSuccess(
+        context: context,
+        title: 'Vente finalisée !',
+        message: change > 0
+            ? 'Encaissement validé. Monnaie à rendre : ${formatFcfa(change)}.'
+            : 'L\'encaissement a été validé et le stock mis à jour.',
+      );
+
+      if (mounted) {
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => SaleReceiptPage(
+              session: widget.session,
+              sale: completedSale,
+            ),
+          ),
+        );
+        await _refreshSale();
+      }
+    } on Failure catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Encaissement impossible',
+          message: e.message,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        await SaleFeedback.showErrorDialog(
+          context,
+          title: 'Encaissement impossible',
+          message: e.toString(),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _cancelling = false);
+    }
+  }
+
   Future<void> _callPhone(String phone) async {
     final clean = phone.replaceAll(RegExp(r'\s+'), '');
     final uri = Uri.parse('tel:$clean');
@@ -204,7 +669,7 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
       appBar: AppBar(
         title: const Text('Détail de la vente'),
         actions: [
-          if (_sale != null)
+          if (_sale != null && (_sale!.isCompleted || _sale!.isCancelled))
             IconButton(
               icon: const Icon(Icons.receipt_long_outlined),
               tooltip: 'Voir le reçu',
@@ -386,42 +851,85 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
                   ),
                 ),
                 // Badge Statut
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: isCancelled
-                        ? scheme.errorContainer.withValues(alpha: 0.4)
-                        : const Color(0xFF10B981).withValues(alpha: 0.15),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                    border: Border.all(
-                      color: isCancelled
-                          ? scheme.error.withValues(alpha: 0.4)
-                          : const Color(0xFF10B981).withValues(alpha: 0.5),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        isCancelled ? Icons.cancel_outlined : Icons.check_circle_outline_rounded,
-                        size: 14,
-                        color: isCancelled ? scheme.error : const Color(0xFF059669),
+                Builder(
+                  builder: (_) {
+                    final (Color color, IconData icon, String label) = switch (sale.status) {
+                      SaleStatus.completed => (AppColors.success, Icons.check_circle_rounded, 'Validée'),
+                      SaleStatus.cancelled => (AppColors.danger, Icons.close_rounded, 'Annulée'),
+                      SaleStatus.draft => (const Color(0xFF64748B), Icons.bookmark_border_rounded, 'Brouillon'),
+                      SaleStatus.pending => (const Color(0xFFD97706), Icons.hourglass_top_rounded, 'En attente caisse'),
+                      SaleStatus.processing => (const Color(0xFF2563EB), Icons.sync_rounded, 'Prise en charge (Caisse)'),
+                      SaleStatus.returned => (const Color(0xFFE11D48), Icons.assignment_return_rounded, 'Retournée'),
+                      SaleStatus.partial => (const Color(0xFFF59E0B), Icons.pie_chart_outline_rounded, 'Partielle'),
+                    };
+
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.15),
+                        borderRadius: BorderRadius.circular(AppRadius.sm),
+                        border: Border.all(color: color.withValues(alpha: 0.5)),
                       ),
-                      const SizedBox(width: 4),
-                      Text(
-                        isCancelled ? 'Annulée' : 'Complétée',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: isCancelled ? scheme.error : const Color(0xFF047857),
-                        ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 14, color: color),
+                          const SizedBox(width: 4),
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: color,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               ],
             ),
             const SizedBox(height: AppSpacing.md),
+
+            // Vendeur & Caissier
+            Wrap(
+              spacing: AppSpacing.md,
+              runSpacing: AppSpacing.xs,
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.person_pin_circle_outlined, size: 15, color: AppColors.onSurfaceMuted),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Vendeur : ${sale.createdByName ?? 'Vendeur #${sale.createdBy ?? sale.userId}'}',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+                if (sale.assignedCashierName != null || sale.assignedCashierId != null)
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(Icons.point_of_sale_rounded, size: 15, color: Color(0xFF2563EB)),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Caissier : ${sale.assignedCashierName ?? '#${sale.assignedCashierId}'}',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 12,
+                          color: const Color(0xFF2563EB),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
 
             // Référence de vente intégrale avec copie
             Text(
@@ -467,6 +975,36 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
                 ),
               ],
             ),
+
+            if (sale.isReturned && (sale.returnReason?.trim().isNotEmpty ?? false)) ...[
+              const SizedBox(height: AppSpacing.md),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFE11D48).withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                  border: Border.all(color: const Color(0xFFE11D48).withValues(alpha: 0.35)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Motif du retour caisse :',
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: const Color(0xFFE11D48),
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      sale.returnReason!,
+                      style: theme.textTheme.bodyMedium,
+                    ),
+                  ],
+                ),
+              ),
+            ],
 
             if (isCancelled) ...[
               const SizedBox(height: AppSpacing.md),
@@ -1157,29 +1695,132 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
     );
   }
 
-  /// Boîte d'actions : Reçu, Remplacement, Conversion, Annulation
+  /// Brouillon, caisse, encaissement, reçu et annulation.
   Widget _buildActionButtons(Sale sale, BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final isCancelled = sale.isCancelled;
+    final currentUserId = widget.session.user.id;
+    final isOwner = widget.session.user.role == UserRole.owner;
+    final isCreator = sale.createdBy == null || sale.createdBy == currentUserId;
+    final isAssignedCashier =
+        sale.assignedCashierId == null || sale.assignedCashierId == currentUserId;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        // Bouton Reçu / Ticket
-        FilledButton.icon(
-          icon: const Icon(Icons.receipt_long_rounded),
-          label: const Text('Voir le ticket de caisse'),
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => SaleReceiptPage(
-                session: widget.session,
-                sale: sale,
+        if (sale.isPending) ...[
+          if (_canTakeover) ...[
+            FilledButton.icon(
+              icon: const Icon(Icons.assignment_ind_rounded),
+              label: _cancelling
+                  ? SaleFeedback.inlineLoader()
+                  : const Text('Prendre en charge (Caisse)'),
+              onPressed: _cancelling ? null : _takeoverSale,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (_canCheckout && (isCreator || isOwner)) ...[
+            OutlinedButton.icon(
+              icon: const Icon(Icons.point_of_sale_rounded),
+              label: const Text('Encaisser directement'),
+              onPressed: _cancelling ? null : _completeCheckout,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ],
+        if (sale.isProcessing) ...[
+          if (isAssignedCashier || isOwner) ...[
+            if (_canCheckout) ...[
+              FilledButton.icon(
+                icon: const Icon(Icons.point_of_sale_rounded),
+                label: _cancelling
+                    ? SaleFeedback.inlineLoader()
+                    : const Text('Encaisser et finaliser'),
+                onPressed: _cancelling ? null : _completeCheckout,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (_canReturn) ...[
+              OutlinedButton.icon(
+                icon: const Icon(Icons.assignment_return_outlined),
+                label: const Text('Retourner au vendeur'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFFE11D48),
+                  side: BorderSide(color: const Color(0xFFE11D48).withValues(alpha: 0.5)),
+                ),
+                onPressed: _cancelling ? null : _returnToSeller,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+            if (_canTakeover) ...[
+              TextButton.icon(
+                icon: const Icon(Icons.lock_open_rounded),
+                label: const Text('Libérer (remettre en file d\'attente)'),
+                onPressed: _cancelling ? null : _releaseTakeover,
+              ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ] else ...[
+            Container(
+              padding: const EdgeInsets.all(AppSpacing.sm),
+              decoration: BoxDecoration(
+                color: scheme.secondaryContainer.withValues(alpha: 0.4),
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                border: Border.all(color: scheme.outlineVariant),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.lock_outline_rounded, size: 18, color: Color(0xFF2563EB)),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Prise en charge par ${sale.assignedCashierName ?? 'un autre caissier'}.',
+                      style: theme.textTheme.bodySmall?.copyWith(fontWeight: FontWeight.w600),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ],
+        if (sale.isDraft || sale.isReturned) ...[
+          if (_canSubmitToCash && (isCreator || isOwner)) ...[
+            FilledButton.icon(
+              icon: const Icon(Icons.send_rounded),
+              label: Text(sale.isReturned ? 'Renvoyer à la caisse' : 'Transmettre à la caisse'),
+              onPressed: _cancelling ? null : _submitToCash,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+          if (_canCheckout && sale.isDraft) ...[
+            OutlinedButton.icon(
+              icon: const Icon(Icons.point_of_sale_rounded),
+              label: const Text('Encaisser directement'),
+              onPressed: _cancelling ? null : _completeCheckout,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+          ],
+        ],
+        if (sale.isCompleted || isCancelled)
+          FilledButton.icon(
+            icon: const Icon(Icons.receipt_long_rounded),
+            label: const Text('Voir le ticket de caisse'),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => SaleReceiptPage(
+                  session: widget.session,
+                  sale: sale,
+                ),
               ),
             ),
           ),
-        ),
         if (!isCancelled) ...[
-          if (sale.saleType == SaleType.standard && sale.items.isNotEmpty && _canReplace) ...[
+          if (sale.status == SaleStatus.completed &&
+              sale.saleType == SaleType.standard &&
+              sale.items.isNotEmpty &&
+              _canReplace) ...[
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
               icon: const Icon(Icons.swap_horiz_rounded),
@@ -1187,7 +1828,10 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
               onPressed: _cancelling ? null : _openReplacement,
             ),
           ],
-          if (sale.saleType == SaleType.quick && sale.items.isEmpty && _canConvert) ...[
+          if (sale.saleType == SaleType.quick &&
+              sale.items.isEmpty &&
+              _canConvert &&
+              !sale.isDraft) ...[
             const SizedBox(height: AppSpacing.sm),
             OutlinedButton.icon(
               icon: const Icon(Icons.transform_rounded),
@@ -1195,11 +1839,26 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
               onPressed: _cancelling ? null : () => _openConversion(sale),
             ),
           ],
-          if (_canCancel) ...[
+          if (sale.isDraft && _canDeleteDraft) ...[
+            const SizedBox(height: AppSpacing.sm),
+            TextButton.icon(
+              icon: const Icon(Icons.delete_outline_rounded),
+              label: _cancelling
+                  ? SaleFeedback.inlineLoader()
+                  : const Text('Supprimer le brouillon'),
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+              ),
+              onPressed: _cancelling ? null : _deleteDraft,
+            ),
+          ],
+          if (_canCancel && !sale.isDraft) ...[
             const SizedBox(height: AppSpacing.sm),
             TextButton.icon(
               icon: const Icon(Icons.cancel_outlined),
-              label: _cancelling ? SaleFeedback.inlineLoader() : const Text('Annuler cette transaction'),
+              label: _cancelling
+                  ? SaleFeedback.inlineLoader()
+                  : const Text('Annuler cette transaction'),
               style: TextButton.styleFrom(
                 foregroundColor: theme.colorScheme.error,
               ),

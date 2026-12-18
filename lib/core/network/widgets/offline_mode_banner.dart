@@ -14,6 +14,7 @@ import '../../sync/sync_display_message.dart';
 import '../../sync/sync_service.dart';
 import '../../sync/sync_snapshot.dart';
 import '../../sync/widgets/sync_status_indicator.dart';
+import '../../../shared/widgets/desktop_shell_scope.dart';
 import '../network_info.dart';
 import '../network_monitor.dart';
 
@@ -23,6 +24,7 @@ class OfflineModeBanner extends StatefulWidget {
     super.key,
     this.onlinePreferredMessage,
     this.showWhenSynced = false,
+    this.forceShow = false,
   });
 
   /// Message alternatif sur les écrans admin (Paramètres, Équipe…).
@@ -30,6 +32,9 @@ class OfflineModeBanner extends StatefulWidget {
 
   /// Afficher aussi l'état « synchronisé » (🟢) sur l'accueil.
   final bool showWhenSynced;
+
+  /// Affiche même à l'intérieur du shell Desktop.
+  final bool forceShow;
 
   /// Cache local affiché ; écritures réservées au serveur.
   static const adminCacheMessage =
@@ -163,6 +168,10 @@ class _OfflineModeBannerState extends State<OfflineModeBanner> {
 
   @override
   Widget build(BuildContext context) {
+    if (!widget.forceShow && DesktopShellScope.isActive(context)) {
+      return const SizedBox.shrink();
+    }
+
     final networkMonitor = sl.isRegistered<NetworkMonitor>()
         ? sl<NetworkMonitor>()
         : null;
