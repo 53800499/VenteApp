@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_tokens.dart';
-import '../../../../app/di/injection_container.dart';
-import '../../../../core/updates/app_update_dialog.dart';
 import '../../../../core/updates/app_update_service.dart';
 import '../../../../shared/components/app_header_actions.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
+import '../../../help/presentation/widgets/module_help_button.dart';
 import '../../../notifications/presentation/pages/notification_settings_page.dart';
 import '../bloc/settings_bloc.dart';
 import 'categories/about_support_settings_page.dart';
@@ -65,11 +65,15 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Paramètres ARIKE'),
-        actions: const [AppHeaderActions()],
+        actions: const [
+          ModuleHelpButton(articleId: 'settings_security'),
+          AppHeaderActions(),
+        ],
       ),
       body: SafeArea(
-        child: SizedBox(
-          width: double.infinity,
+        child: AppPageContainer(
+          maxWidth: 900,
+          padding: EdgeInsets.zero,
           child: Column(
               children: [
                 // Search Bar header
@@ -408,45 +412,6 @@ class _SettingsHubPageState extends State<SettingsHubPage> {
         onTap: onTap,
       ),
     );
-  }
-
-  Future<void> _checkForUpdate(BuildContext context) async {
-    final scaffoldMessenger = ScaffoldMessenger.of(context);
-    scaffoldMessenger.showSnackBar(
-      const SnackBar(
-        content: Row(
-          children: [
-            SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-            ),
-            SizedBox(width: 12),
-            Text('Recherche de mise à jour en cours...'),
-          ],
-        ),
-        duration: Duration(seconds: 2),
-      ),
-    );
-
-    final service = sl<AppUpdateService>();
-    final update = await service.checkForUpdate();
-    if (!context.mounted) return;
-
-    if (update != null) {
-      await AppUpdateDialog.show(
-        context: context,
-        update: update,
-        service: service,
-      );
-    } else {
-      scaffoldMessenger.showSnackBar(
-        const SnackBar(
-          content: Text('Votre application ARIKE est à jour (Version ${AppUpdateService.currentVersion}).'),
-          backgroundColor: Colors.green,
-        ),
-      );
-    }
   }
 
   void _openPage(Widget page) {

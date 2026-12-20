@@ -1,14 +1,14 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/licensing/domain/module_access_guard.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/licensing/domain/module_access_guard.dart';
 
-import 'package:venteapp/core/policies/access_policy_resolver.dart';
-import 'package:venteapp/core/policies/admin_policy.dart';
-import 'package:venteapp/core/policies/app_preferences.dart';
-import 'package:venteapp/core/policies/arike_action.dart';
-import 'package:venteapp/core/policies/arike_access_facade.dart';
-import 'package:venteapp/core/policies/arike_settings_snapshot.dart';
-import 'package:venteapp/core/policies/effective_settings_resolver.dart';
-import 'package:venteapp/core/policies/settings_snapshot_controller.dart';
+import 'package:ARIKE/core/policies/access_policy_resolver.dart';
+import 'package:ARIKE/core/policies/admin_policy.dart';
+import 'package:ARIKE/core/policies/app_preferences.dart';
+import 'package:ARIKE/core/policies/arike_action.dart';
+import 'package:ARIKE/core/policies/arike_access_facade.dart';
+import 'package:ARIKE/core/policies/arike_settings_snapshot.dart';
+import 'package:ARIKE/core/policies/effective_settings_resolver.dart';
+import 'package:ARIKE/core/policies/settings_snapshot_controller.dart';
 
 class MockModuleAccessGuard implements ModuleAccessGuard {
   MockModuleAccessGuard({

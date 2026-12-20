@@ -8,6 +8,7 @@ import '../../../auth/domain/entities/auth_entities.dart';
 import '../../domain/entities/audit_entities.dart';
 import '../../domain/usecases/audit_usecases.dart';
 import '../services/audit_pdf_exporter.dart';
+import '../services/audit_value_presenter.dart';
 import 'audit_detail_page.dart';
 
 class AuditEntityHistoryPage extends StatefulWidget {
@@ -46,9 +47,11 @@ class _AuditEntityHistoryPageState extends State<AuditEntityHistoryPage> {
 
   @override
   Widget build(BuildContext context) {
+    final entityLabel =
+        const AuditValuePresenter().entityLabel(widget.entityTable);
     return Scaffold(
       appBar: AppBar(
-        title: Text('${widget.entityTable} #${widget.entityId}'),
+        title: Text('$entityLabel #${widget.entityId}'),
       ),
       body: FutureBuilder<AuditEntityHistory>(
         future: _future,

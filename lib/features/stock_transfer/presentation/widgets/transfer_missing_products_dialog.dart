@@ -32,6 +32,7 @@ class TransferMissingProductsDialog extends StatefulWidget {
 class _TransferMissingProductsDialogState
     extends State<TransferMissingProductsDialog> {
   late final Map<int, TextEditingController> _controllers;
+  String? _errorText;
 
   @override
   void initState() {
@@ -58,17 +59,15 @@ class _TransferMissingProductsDialogState
       final raw = _controllers[product.itemId]?.text.trim() ?? '';
       final price = int.tryParse(raw);
       if (price == null || price <= 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
+        setState(
+          () => _errorText =
               'Indiquez un prix de vente valide pour « ${product.productName} ».',
-            ),
-          ),
         );
         return;
       }
       prices[product.itemId] = price;
     }
+    setState(() => _errorText = null);
     Navigator.pop(context, prices);
   }
 
@@ -86,6 +85,24 @@ class _TransferMissingProductsDialogState
                 'Ces articles n\'existent pas encore dans votre catalogue. '
                 'Confirmez leur création et fixez vos prix de vente locaux.',
               ),
+              if (_errorText != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Text(
+                    _errorText!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               ...widget.products.map((product) {
                 final buy = product.suggestedPriceBuy;

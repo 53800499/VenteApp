@@ -1,15 +1,15 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/features/debts/domain/entities/debt_entities.dart';
-import 'package:venteapp/features/fx_exchange/domain/entities/fx_exchange_entities.dart';
-import 'package:venteapp/features/procurement/domain/entities/procurement.dart';
-import 'package:venteapp/features/voice_input/domain/entities/voice_draft.dart';
-import 'package:venteapp/features/voice_input/domain/services/voice_intent_parser.dart';
-import 'package:venteapp/features/voice_input/domain/services/voice_intent_router.dart';
-import 'package:venteapp/features/voice_input/domain/workflows/debt_payment_workflow.dart';
-import 'package:venteapp/features/voice_input/domain/workflows/fx_exchange_workflow.dart';
-import 'package:venteapp/features/voice_input/domain/workflows/receive_po_workflow.dart';
-import 'package:venteapp/features/voice_input/domain/workflows/sale_cart_workflow.dart';
-import 'package:venteapp/features/voice_input/domain/workflows/voice_workflow.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/features/debts/domain/entities/debt_entities.dart';
+import 'package:ARIKE/features/fx_exchange/domain/entities/fx_exchange_entities.dart';
+import 'package:ARIKE/features/procurement/domain/entities/procurement.dart';
+import 'package:ARIKE/features/voice_input/domain/entities/voice_draft.dart';
+import 'package:ARIKE/features/voice_input/domain/services/voice_intent_parser.dart';
+import 'package:ARIKE/features/voice_input/domain/services/voice_intent_router.dart';
+import 'package:ARIKE/features/voice_input/domain/workflows/debt_payment_workflow.dart';
+import 'package:ARIKE/features/voice_input/domain/workflows/fx_exchange_workflow.dart';
+import 'package:ARIKE/features/voice_input/domain/workflows/receive_po_workflow.dart';
+import 'package:ARIKE/features/voice_input/domain/workflows/sale_cart_workflow.dart';
+import 'package:ARIKE/features/voice_input/domain/workflows/voice_workflow.dart';
 
 Debt _debt({
   required int id,

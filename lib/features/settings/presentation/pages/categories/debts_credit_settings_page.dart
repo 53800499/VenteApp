@@ -23,10 +23,7 @@ class DebtsCreditSettingsPage extends StatefulWidget {
 }
 
 class _DebtsCreditSettingsPageState extends State<DebtsCreditSettingsPage> {
-  int _defaultCreditLimit = 100000;
-  bool _blockOverlimitClients = true;
-  bool _warnBeforeDueDate = true;
-  bool _requireReasonForForgiveness = true;
+  int? _draftDefaultCreditLimit;
 
   @override
   Widget build(BuildContext context) {
@@ -36,16 +33,22 @@ class _DebtsCreditSettingsPageState extends State<DebtsCreditSettingsPage> {
       appBar: AppBar(
         title: const Text('Dettes & Crédits'),
       ),
-      body: BlocBuilder<SettingsBloc, SettingsState>(
+      body: BlocConsumer<SettingsBloc, SettingsState>(
+        listenWhen: (prev, curr) => prev.isSaving && !curr.isSaving,
+        listener: (context, state) {
+          if (_draftDefaultCreditLimit != null) {
+            setState(() => _draftDefaultCreditLimit = null);
+          }
+        },
         builder: (context, state) {
           final config = state.configuration;
           final isDebtsActive = config?.commerce.isModuleActive('DEBTS') ?? true;
-          if (config != null) {
-            _defaultCreditLimit = config.commerce.defaultCreditLimit;
-            _blockOverlimitClients = config.commerce.blockOverlimitClients;
-            _warnBeforeDueDate = config.commerce.warnBeforeDueDate;
-            _requireReasonForForgiveness = config.commerce.requireReasonForForgiveness;
-          }
+          final defaultCreditLimit =
+              _draftDefaultCreditLimit ?? config?.commerce.defaultCreditLimit ?? 100000;
+          final blockOverlimitClients = config?.commerce.blockOverlimitClients ?? true;
+          final warnBeforeDueDate = config?.commerce.warnBeforeDueDate ?? true;
+          final requireReasonForForgiveness =
+              config?.commerce.requireReasonForForgiveness ?? true;
 
           return AppPageContainer(
             child: SingleChildScrollView(
@@ -135,24 +138,25 @@ class _DebtsCreditSettingsPageState extends State<DebtsCreditSettingsPage> {
                         Text('Plafond de crédit par défaut', style: theme.textTheme.titleMedium),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          'Montant maximal de créances autorisées pour un nouveau client : $_defaultCreditLimit FCFA',
+                          'Montant maximal de créances autorisées pour un nouveau client : $defaultCreditLimit FCFA',
                           style: theme.textTheme.bodyMedium,
                         ),
                         Slider(
-                          value: _defaultCreditLimit.toDouble(),
+                          value: defaultCreditLimit.toDouble().clamp(10000, 1000000),
                           min: 10000,
                           max: 1000000,
                           divisions: 99,
-                          label: '$_defaultCreditLimit FCFA',
+                          label: '$defaultCreditLimit FCFA',
                           onChanged: widget.canWrite
-                              ? (v) => setState(() => _defaultCreditLimit = v.toInt())
+                              ? (v) => setState(() => _draftDefaultCreditLimit = v.round())
                               : null,
                           onChangeEnd: widget.canWrite
                               ? (v) {
+                                  final value = v.round();
                                   context.read<SettingsBloc>().add(
                                         SettingsOptionUpdated(
-                                          input: UpdateShopSettingsInput(defaultCreditLimit: v.toInt()),
-                                          successMessage: 'Plafond de crédit par défaut fixé à ${v.toInt()} FCFA.',
+                                          input: UpdateShopSettingsInput(defaultCreditLimit: value),
+                                          successMessage: 'Plafond de crédit par défaut fixé à $value FCFA.',
                                         ),
                                       );
                                 }
@@ -170,9 +174,9 @@ class _DebtsCreditSettingsPageState extends State<DebtsCreditSettingsPage> {
                       SettingsSwitchListTile(
                         title: const Text('Bloquer les clients dépassant leur plafond'),
                         subtitle: const Text('Empêche la validation de nouvelles ventes à crédit'),
-                        value: _blockOverlimitClients,
+                        value: blockOverlimitClients,
                         confirmationTitle: 'Blocage de dépassement de plafond',
-                        confirmationMessage: _blockOverlimitClients
+                        confirmationMessage: blockOverlimitClients
                             ? 'Désactiver le blocage automatique pour les clients qui dépassent le plafond ?'
                             : 'Bloquer automatiquement les ventes à crédit si le client dépasse son plafond ?',
                         onChanged: widget.canWrite
@@ -192,9 +196,9 @@ class _DebtsCreditSettingsPageState extends State<DebtsCreditSettingsPage> {
                       SettingsSwitchListTile(
                         title: const Text('Avertir 3 jours avant l\'échéance de la dette'),
                         subtitle: const Text('Envoie une notification dans l\'application et au gérant'),
-                        value: _warnBeforeDueDate,
+                        value: warnBeforeDueDate,
                         confirmationTitle: 'Alerte d\'échéance',
-                        confirmationMessage: _warnBeforeDueDate
+                        confirmationMessage: warnBeforeDueDate
                             ? 'Désactiver le rappel d\'échéance à 3 jours ?'
                             : 'Activer les rappels d\'échéance 3 jours à l\'avance ?',
                         onChanged: widget.canWrite
@@ -214,9 +218,9 @@ class _DebtsCreditSettingsPageState extends State<DebtsCreditSettingsPage> {
                       SettingsSwitchListTile(
                         title: const Text('Exiger un motif et permission pour une remise de dette'),
                         subtitle: const Text('Permission requise : debts.forgive'),
-                        value: _requireReasonForForgiveness,
+                        value: requireReasonForForgiveness,
                         confirmationTitle: 'Contrôle des remises',
-                        confirmationMessage: _requireReasonForForgiveness
+                        confirmationMessage: requireReasonForForgiveness
                             ? 'Permettre les remises de dette sans justification obligatoire ?'
                             : 'Exiger obligatoirement un motif et la permission appropriée pour toute remise de dette ?',
                         onChanged: widget.canWrite

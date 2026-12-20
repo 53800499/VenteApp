@@ -179,8 +179,9 @@ class _ProductListPageState extends State<ProductListPage> {
               ),
                 ResponsiveBuilder(
                   builder: (context, screenType) {
-                    final horizontal =
-                        Breakpoints.horizontalPadding(screenType);
+                    final horizontal = Breakpoints.horizontalPaddingForWidth(
+                      MediaQuery.sizeOf(context).width,
+                    );
                     return Padding(
                       padding: EdgeInsets.fromLTRB(
                         horizontal,
@@ -447,7 +448,9 @@ class _ProductListView extends StatelessWidget {
           },
           child: ResponsiveBuilder(
             builder: (context, screenType) {
-              final horizontal = Breakpoints.horizontalPadding(screenType);
+              final horizontal = Breakpoints.horizontalPaddingForWidth(
+                MediaQuery.sizeOf(context).width,
+              );
               final bottomPadding =
                   screenType.isCompact ? 110.0 : AppSpacing.md;
 

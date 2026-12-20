@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/database/app_database.dart';
-import 'package:venteapp/core/shop/shop_hierarchy.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/database/app_database.dart';
+import 'package:ARIKE/core/shop/shop_hierarchy.dart';
 
 void main() {
   group('ShopHierarchy', () {

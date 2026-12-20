@@ -26,6 +26,15 @@ class AppPageContainer extends StatelessWidget {
     this.alignment = Alignment.topCenter,
   });
 
+  /// Variante confortable pour les pages de lecture / paramètres / rapports sur tablette et desktop.
+  const AppPageContainer.readable({
+    super.key,
+    required this.child,
+    this.maxWidth = 920.0,
+    this.padding,
+    this.alignment = Alignment.topCenter,
+  });
+
   final Widget child;
   final double maxWidth;
   final EdgeInsetsGeometry? padding;

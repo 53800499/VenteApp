@@ -1,8 +1,8 @@
-import 'package:connectivity_plus/connectivity_plus.dart';
+﻿import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/network/network_info.dart';
-import 'package:venteapp/core/network/network_monitor.dart';
-import 'package:venteapp/core/sync/sync_snapshot.dart';
+import 'package:ARIKE/core/network/network_info.dart';
+import 'package:ARIKE/core/network/network_monitor.dart';
+import 'package:ARIKE/core/sync/sync_snapshot.dart';
 
 void main() {
   group('NetworkMonitor', () {

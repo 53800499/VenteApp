@@ -25,6 +25,7 @@ class DesktopDashboardView extends StatelessWidget {
     this.onLowStockTap,
     this.onNewSaleTap,
     this.onSalesHistoryTap,
+    this.onRecentSaleTap,
     this.onDebtorsTap,
     this.onFxExchangeTap,
   });
@@ -36,6 +37,7 @@ class DesktopDashboardView extends StatelessWidget {
   final VoidCallback? onLowStockTap;
   final VoidCallback? onNewSaleTap;
   final VoidCallback? onSalesHistoryTap;
+  final ValueChanged<DashboardRecentSale>? onRecentSaleTap;
   final VoidCallback? onDebtorsTap;
   final VoidCallback? onFxExchangeTap;
 
@@ -106,6 +108,7 @@ class DesktopDashboardView extends StatelessWidget {
                           sales: data.recentSales,
                           onViewAll: onSalesHistoryTap,
                           onNewSale: onNewSaleTap,
+                          onSaleTap: onRecentSaleTap,
                         ),
                       ),
                       const SizedBox(width: AppSpacing.lg),
@@ -137,6 +140,7 @@ class DesktopDashboardView extends StatelessWidget {
                     sales: data.recentSales,
                     onViewAll: onSalesHistoryTap,
                     onNewSale: onNewSaleTap,
+                    onSaleTap: onRecentSaleTap,
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   _DesktopPaymentBreakdownCard(
@@ -829,11 +833,13 @@ class _DesktopRecentSalesCard extends StatelessWidget {
     required this.sales,
     this.onViewAll,
     this.onNewSale,
+    this.onSaleTap,
   });
 
   final List<DashboardRecentSale> sales;
   final VoidCallback? onViewAll;
   final VoidCallback? onNewSale;
+  final ValueChanged<DashboardRecentSale>? onSaleTap;
 
   @override
   Widget build(BuildContext context) {
@@ -1037,7 +1043,12 @@ class _DesktopRecentSalesCard extends StatelessWidget {
               separatorBuilder: (_, __) => const Divider(height: 1),
               itemBuilder: (context, index) {
                 final sale = sales[index];
-                return _DesktopSaleTableRow(sale: sale, onTap: onViewAll);
+                return _DesktopSaleTableRow(
+                  sale: sale,
+                  onTap: onSaleTap != null
+                      ? () => onSaleTap!(sale)
+                      : onViewAll,
+                );
               },
             ),
           ],

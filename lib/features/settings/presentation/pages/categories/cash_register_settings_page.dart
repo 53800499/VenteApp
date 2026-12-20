@@ -23,9 +23,7 @@ class CashRegisterSettingsPage extends StatefulWidget {
 }
 
 class _CashRegisterSettingsPageState extends State<CashRegisterSettingsPage> {
-  bool _requireOpeningSession = true;
-  int _allowedDiscrepancyFcfa = 500;
-  String _discrepancyAction = 'reason'; // reason, admin_approval, block_closing
+  int? _draftAllowedDiscrepancyFcfa;
 
   @override
   Widget build(BuildContext context) {
@@ -35,15 +33,20 @@ class _CashRegisterSettingsPageState extends State<CashRegisterSettingsPage> {
       appBar: AppBar(
         title: const Text('Gestion de Caisse'),
       ),
-      body: BlocBuilder<SettingsBloc, SettingsState>(
+      body: BlocConsumer<SettingsBloc, SettingsState>(
+        listenWhen: (prev, curr) => prev.isSaving && !curr.isSaving,
+        listener: (context, state) {
+          if (_draftAllowedDiscrepancyFcfa != null) {
+            setState(() => _draftAllowedDiscrepancyFcfa = null);
+          }
+        },
         builder: (context, state) {
           final config = state.configuration;
           final isCashActive = config?.commerce.isModuleActive('CASH_SESSIONS') ?? true;
-          if (config != null) {
-            _requireOpeningSession = config.commerce.requireOpeningSession;
-            _allowedDiscrepancyFcfa = config.commerce.allowedDiscrepancyFcfa;
-            _discrepancyAction = config.commerce.discrepancyAction;
-          }
+          final requireOpeningSession = config?.commerce.requireOpeningSession ?? true;
+          final allowedDiscrepancyFcfa =
+              _draftAllowedDiscrepancyFcfa ?? config?.commerce.allowedDiscrepancyFcfa ?? 500;
+          final discrepancyAction = config?.commerce.discrepancyAction ?? 'reason';
 
           return AppPageContainer(
             child: SingleChildScrollView(
@@ -130,9 +133,9 @@ class _CashRegisterSettingsPageState extends State<CashRegisterSettingsPage> {
                       SettingsSwitchListTile(
                         title: const Text('Ouverture et clôture de caisse obligatoires'),
                         subtitle: const Text('Bloque les encaissements si aucune session n\'est ouverte'),
-                        value: _requireOpeningSession,
+                        value: requireOpeningSession,
                         confirmationTitle: 'Sessions obligatoires',
-                        confirmationMessage: _requireOpeningSession
+                        confirmationMessage: requireOpeningSession
                             ? 'Rendre l\'ouverture de session facultative pour les ventes ?'
                             : 'Rendre l\'ouverture de session obligatoire avant toute vente ?',
                         onChanged: widget.canWrite
@@ -162,24 +165,25 @@ class _CashRegisterSettingsPageState extends State<CashRegisterSettingsPage> {
                         Text('Écart de caisse toléré', style: theme.textTheme.titleMedium),
                         const SizedBox(height: AppSpacing.xs),
                         Text(
-                          'Tolérance maximale sur le solde de clôture : $_allowedDiscrepancyFcfa FCFA',
+                          'Tolérance maximale sur le solde de clôture : $allowedDiscrepancyFcfa FCFA',
                           style: theme.textTheme.bodyMedium,
                         ),
                         Slider(
-                          value: _allowedDiscrepancyFcfa.toDouble(),
+                          value: allowedDiscrepancyFcfa.toDouble().clamp(0, 5000),
                           min: 0,
                           max: 5000,
                           divisions: 50,
-                          label: '$_allowedDiscrepancyFcfa FCFA',
+                          label: '$allowedDiscrepancyFcfa FCFA',
                           onChanged: widget.canWrite
-                              ? (v) => setState(() => _allowedDiscrepancyFcfa = v.toInt())
+                              ? (v) => setState(() => _draftAllowedDiscrepancyFcfa = v.round())
                               : null,
                           onChangeEnd: widget.canWrite
                               ? (v) {
+                                  final value = v.round();
                                   context.read<SettingsBloc>().add(
                                         SettingsOptionUpdated(
-                                          input: UpdateShopSettingsInput(allowedDiscrepancyFcfa: v.toInt()),
-                                          successMessage: 'Écart de caisse toléré fixé à ${v.toInt()} FCFA.',
+                                          input: UpdateShopSettingsInput(allowedDiscrepancyFcfa: value),
+                                          successMessage: 'Écart de caisse toléré fixé à $value FCFA.',
                                         ),
                                       );
                                 }
@@ -190,57 +194,51 @@ class _CashRegisterSettingsPageState extends State<CashRegisterSettingsPage> {
                         SettingsRadioListTile<String>(
                           title: const Text('Demander un motif détaillé au caissier'),
                           value: 'reason',
-                          groupValue: _discrepancyAction,
+                          groupValue: discrepancyAction,
                           confirmationTitle: 'Action écart de caisse',
                           confirmationMessage: 'Appliquer l\'action "Demander un motif détaillé au caissier" ?',
                           onChanged: widget.canWrite
                               ? (v) {
-                                  if (v != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsOptionUpdated(
-                                            input: UpdateShopSettingsInput(discrepancyAction: v),
-                                            successMessage: 'Action écart : Justification détaillée requise.',
-                                          ),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsOptionUpdated(
+                                          input: UpdateShopSettingsInput(discrepancyAction: v),
+                                          successMessage: 'Action écart : Justification détaillée requise.',
+                                        ),
+                                      );
                                 }
                               : null,
                         ),
                         SettingsRadioListTile<String>(
                           title: const Text('Demander la validation immédiate du patron/gérant'),
                           value: 'admin_approval',
-                          groupValue: _discrepancyAction,
+                          groupValue: discrepancyAction,
                           confirmationTitle: 'Action écart de caisse',
                           confirmationMessage: 'Exiger la validation immédiate du patron ou gérant en cas d\'écart ?',
                           onChanged: widget.canWrite
                               ? (v) {
-                                  if (v != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsOptionUpdated(
-                                            input: UpdateShopSettingsInput(discrepancyAction: v),
-                                            successMessage: 'Action écart : Validation patron/gérant requise.',
-                                          ),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsOptionUpdated(
+                                          input: UpdateShopSettingsInput(discrepancyAction: v),
+                                          successMessage: 'Action écart : Validation patron/gérant requise.',
+                                        ),
+                                      );
                                 }
                               : null,
                         ),
                         SettingsRadioListTile<String>(
                           title: const Text('Bloquer la clôture tant que l\'erreur persiste'),
                           value: 'block_closing',
-                          groupValue: _discrepancyAction,
+                          groupValue: discrepancyAction,
                           confirmationTitle: 'Action écart de caisse',
                           confirmationMessage: 'Bloquer strictement la clôture de caisse en cas de dépassement d\'écart ?',
                           onChanged: widget.canWrite
                               ? (v) {
-                                  if (v != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsOptionUpdated(
-                                            input: UpdateShopSettingsInput(discrepancyAction: v),
-                                            successMessage: 'Action écart : Clôture bloquée en cas d\'erreur.',
-                                          ),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsOptionUpdated(
+                                          input: UpdateShopSettingsInput(discrepancyAction: v),
+                                          successMessage: 'Action écart : Clôture bloquée en cas d\'erreur.',
+                                        ),
+                                      );
                                 }
                               : null,
                         ),

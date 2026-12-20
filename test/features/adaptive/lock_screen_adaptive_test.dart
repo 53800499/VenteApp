@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/features/auth/domain/entities/auth_entities.dart';
-import 'package:venteapp/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:venteapp/features/auth/presentation/pages/lock_screen_page.dart';
-import 'package:venteapp/shared/enums/user_role.dart';
+import 'package:ARIKE/features/auth/domain/entities/auth_entities.dart';
+import 'package:ARIKE/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:ARIKE/features/auth/presentation/pages/lock_screen_page.dart';
+import 'package:ARIKE/shared/enums/user_role.dart';
 
 class _FakeAuthBloc extends Cubit<AuthState> implements AuthBloc {
   _FakeAuthBloc(super.initialState);

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../../app/di/injection_container.dart';
 import '../../../../../app/theme/app_tokens.dart';
 import '../../../../../core/updates/app_update_info.dart';
 import '../../../../../core/updates/app_update_service.dart';
+import '../../../../../shared/components/action_feedback.dart';
 import '../../../../../shared/components/app_page_container.dart';
 
 class SoftwareUpdatesPage extends StatefulWidget {
@@ -23,13 +25,21 @@ class _SoftwareUpdatesPageState extends State<SoftwareUpdatesPage> {
   AppUpdateInfo? _availableUpdate;
   DateTime? _lastCheckedTime;
 
+  static const _prefAutoCheck = 'app_update_auto_check';
+  static const _prefWifiOnly = 'app_update_wifi_only';
+
   bool _autoCheckEnabled = true;
   bool _wifiOnly = false;
 
   @override
   void initState() {
     super.initState();
-    _checkForUpdate(silent: true);
+    final prefs = sl<SharedPreferences>();
+    _autoCheckEnabled = prefs.getBool(_prefAutoCheck) ?? true;
+    _wifiOnly = prefs.getBool(_prefWifiOnly) ?? false;
+    if (_autoCheckEnabled) {
+      _checkForUpdate(silent: true);
+    }
   }
 
   Future<void> _checkForUpdate({bool silent = false}) async {
@@ -50,16 +60,25 @@ class _SoftwareUpdatesPageState extends State<SoftwareUpdatesPage> {
         });
 
         if (!silent) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                update != null
-                    ? 'Nouvelle version disponible : v${update.latestVersion} !'
-                    : 'Votre application ARIKE est parfaitement à jour.',
-              ),
-              backgroundColor: update != null ? Colors.amber.shade800 : Colors.green,
-            ),
-          );
+          if (update != null) {
+            ScaffoldMessenger.of(context)
+              ..hideCurrentSnackBar()
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Nouvelle version disponible : v${update.latestVersion} !',
+                  ),
+                  backgroundColor: Colors.amber.shade800,
+                  behavior: SnackBarBehavior.floating,
+                  showCloseIcon: true,
+                ),
+              );
+          } else {
+            ActionFeedback.showSuccessToast(
+              context,
+              'Votre application ARIKE est parfaitement à jour.',
+            );
+          }
         }
       }
     } catch (e) {
@@ -491,14 +510,20 @@ class _SoftwareUpdatesPageState extends State<SoftwareUpdatesPage> {
             title: const Text('Recherche automatique'),
             subtitle: const Text('Vérifier si une nouvelle version existe à l\'ouverture d\'ARIKE'),
             value: _autoCheckEnabled,
-            onChanged: (val) => setState(() => _autoCheckEnabled = val),
+            onChanged: (val) {
+              setState(() => _autoCheckEnabled = val);
+              sl<SharedPreferences>().setBool(_prefAutoCheck, val);
+            },
           ),
           const Divider(height: 1),
           SwitchListTile(
             title: const Text('Télécharger uniquement en Wi-Fi'),
             subtitle: const Text('Économiser les données mobiles lors des téléchargements'),
             value: _wifiOnly,
-            onChanged: (val) => setState(() => _wifiOnly = val),
+            onChanged: (val) {
+              setState(() => _wifiOnly = val);
+              sl<SharedPreferences>().setBool(_prefWifiOnly, val);
+            },
           ),
         ],
       ),

@@ -66,16 +66,81 @@ class _SalesOrderFormPageState extends State<SalesOrderFormPage> {
     super.dispose();
   }
 
-  Future<void> _addLine() async {
-    Product? selected;
-    final qtyController = TextEditingController(text: '1');
-    final priceController = TextEditingController();
+  Future<void> _addLine({int? editIndex}) async {
+    final isEdit = editIndex != null;
+    final initialLine = isEdit ? _lines[editIndex] : null;
+    Product? selected = isEdit
+        ? _products.where((p) => p.id == initialLine!.productId).firstOrNull
+        : null;
+    final qtyController = TextEditingController(
+      text: isEdit ? '${initialLine!.quantity}' : '1',
+    );
+    final priceController = TextEditingController(
+      text: isEdit ? '${initialLine!.unitPrice}' : '',
+    );
+    String? feedbackMessage;
 
-    final ok = await showDialog<bool>(
+    void applyLine(
+      BuildContext ctx,
+      StateSetter setLocal, {
+      required bool closeAfter,
+    }) {
+      if (!isEdit && selected == null) {
+        setLocal(() => feedbackMessage = 'Sélectionnez un produit.');
+        return;
+      }
+      final qty = int.tryParse(qtyController.text.trim()) ?? 0;
+      final price = int.tryParse(priceController.text.trim()) ?? 0;
+      if (qty <= 0 || price <= 0) {
+        setLocal(
+          () => feedbackMessage = 'Quantité et prix doivent être > 0.',
+        );
+        return;
+      }
+      final productId = selected?.id ?? initialLine!.productId;
+      final productName = selected?.name ?? initialLine!.productName;
+      final draft = _LineDraft(
+        productId: productId,
+        productName: productName,
+        quantity: qty,
+        unitPrice: price,
+      );
+      setState(() {
+        if (isEdit) {
+          _lines[editIndex] = draft;
+        } else {
+          final existingIndex =
+              _lines.indexWhere((l) => l.productId == productId);
+          if (existingIndex >= 0) {
+            final current = _lines[existingIndex];
+            _lines[existingIndex] = _LineDraft(
+              productId: productId,
+              productName: productName,
+              quantity: current.quantity + qty,
+              unitPrice: price,
+            );
+          } else {
+            _lines.add(draft);
+          }
+        }
+      });
+      if (closeAfter) {
+        Navigator.pop(ctx);
+      } else {
+        setLocal(() {
+          selected = null;
+          qtyController.text = '1';
+          priceController.clear();
+          feedbackMessage = '« $productName » (×$qty) ajouté.';
+        });
+      }
+    }
+
+    await showDialog<void>(
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setLocal) => AlertDialog(
-          title: const Text('Ajouter un produit'),
+          title: Text(isEdit ? 'Modifier la ligne' : 'Ajouter un produit'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
@@ -95,6 +160,7 @@ class _SalesOrderFormPageState extends State<SalesOrderFormPage> {
                         p.name.toLowerCase().contains(q.toLowerCase()),
                     onChanged: (p) {
                       selected = p;
+                      feedbackMessage = null;
                       if (p != null) {
                         priceController.text = '${p.priceSell}';
                       }
@@ -121,38 +187,38 @@ class _SalesOrderFormPageState extends State<SalesOrderFormPage> {
                       prefixIcon: Icon(Icons.payments_outlined),
                     ),
                   ),
+                  if (feedbackMessage != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      feedbackMessage!,
+                      style: Theme.of(ctx).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(ctx).colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              child: const Text('Annuler'),
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Fermer'),
             ),
+            if (!isEdit)
+              OutlinedButton(
+                onPressed: () => applyLine(ctx, setLocal, closeAfter: false),
+                child: const Text('Ajouter et continuer'),
+              ),
             FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: const Text('Ajouter'),
+              onPressed: () => applyLine(ctx, setLocal, closeAfter: true),
+              child: Text(isEdit ? 'Enregistrer' : 'Ajouter'),
             ),
           ],
         ),
       ),
     );
-
-    if (ok != true || selected == null) return;
-    final qty = int.tryParse(qtyController.text.trim()) ?? 0;
-    final price = int.tryParse(priceController.text.trim()) ?? 0;
-    if (qty <= 0 || price <= 0) return;
-    setState(() {
-      _lines.add(
-        _LineDraft(
-          productId: selected!.id,
-          productName: selected!.name,
-          quantity: qty,
-          unitPrice: price,
-        ),
-      );
-    });
   }
 
   Future<void> _submit() async {
@@ -289,14 +355,26 @@ class _SalesOrderFormPageState extends State<SalesOrderFormPage> {
                     final line = e.value;
                     return ListTile(
                       contentPadding: EdgeInsets.zero,
+                      onTap: () => _addLine(editIndex: i),
                       title: Text(line.productName),
                       subtitle: Text(
-                        '${line.quantity} × ${formatFcfa(line.unitPrice)}',
+                        '${line.quantity} × ${formatFcfa(line.unitPrice)} = ${formatFcfa(line.quantity * line.unitPrice)}',
                       ),
-                      trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () =>
-                            setState(() => _lines.removeAt(i)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Modifier quantité / prix',
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _addLine(editIndex: i),
+                          ),
+                          IconButton(
+                            tooltip: 'Retirer',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () =>
+                                setState(() => _lines.removeAt(i)),
+                          ),
+                        ],
                       ),
                     );
                   }),

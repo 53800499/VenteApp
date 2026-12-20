@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/di/injection_container.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../domain/entities/fx_exchange_entities.dart';
 import '../../domain/usecases/fx_exchange_usecases.dart';
 import '../bloc/fx_exchange_bloc.dart';
@@ -71,8 +72,11 @@ class FxReportPage extends StatelessWidget {
                   DateTime.fromMillisecondsSinceEpoch(session.closedAt!),
                 );
 
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+          return AppPageContainer(
+            maxWidth: 880,
+            padding: EdgeInsets.zero,
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               Card(
                 child: Padding(
@@ -265,6 +269,7 @@ class FxReportPage extends StatelessWidget {
                 ),
               ],
             ],
+            ),
           );
         },
       ),

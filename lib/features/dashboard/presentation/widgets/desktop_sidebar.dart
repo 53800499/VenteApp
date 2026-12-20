@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../../app/di/injection_container.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../app/theme/device_style_guide.dart';
 import '../../../../core/licensing/domain/module_access_guard.dart';
 import '../../../../core/sync/widgets/sync_status_indicator.dart';
 import '../../../../core/theme/ui_scale_controller.dart';
@@ -51,7 +53,35 @@ class DesktopSidebar extends StatefulWidget {
 }
 
 class _DesktopSidebarState extends State<DesktopSidebar> {
-  bool _isCollapsed = false;
+  static const _collapsedPrefKey = 'arike_desktop_sidebar_collapsed';
+
+  bool? _manualCollapsed;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSidebarPreference();
+  }
+
+  Future<void> _loadSidebarPreference() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getBool(_collapsedPrefKey);
+    if (mounted && saved != null) {
+      setState(() => _manualCollapsed = saved);
+    }
+  }
+
+  Future<void> _setManualCollapsed(bool collapsed) async {
+    setState(() => _manualCollapsed = collapsed);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_collapsedPrefKey, collapsed);
+  }
+
+  bool get _isCollapsed =>
+      _manualCollapsed ??
+      DeviceStyleGuide.shouldAutoCollapseSidebar(
+        MediaQuery.sizeOf(context).width,
+      );
 
   bool get _canManageUsers => PermissionGuard.can(
         widget.session.user.permissions,
@@ -190,24 +220,27 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
           final salesOrdersGranted =
               subController.isModuleGranted(ArikeModule.salesOrders);
 
-          return Column(
-            children: [
-              // 1. En-tête : Boutique & Profil & Bascule Réduction
-              _buildHeader(context, colorScheme, theme),
+          return LayoutBuilder(
+            builder: (context, box) {
+              final collapsed = _isCollapsed || box.maxWidth < 250.0;
+              return Column(
+                children: [
+                  // 1. En-tête : Boutique & Profil & Bascule Réduction
+                  _buildHeader(context, colorScheme, theme, collapsed: collapsed),
 
-              // 2. Bouton d'action rapide : "+ Nouvelle Vente"
-              _buildActionButton(colorScheme),
+                  // 2. Bouton d'action rapide : "+ Nouvelle Vente"
+                  _buildActionButton(colorScheme, collapsed: collapsed),
 
-              // 3. Navigation arborescente scrollable
-              Expanded(
-                child: ListView(
-                  padding: EdgeInsets.symmetric(
-                    horizontal: _isCollapsed ? 4 : 4,
-                    vertical: AppSpacing.xs,
-                  ),
-                  children: [
-                    // --- SECTION PRINCIPALE ---
-                    if (!_isCollapsed)
+                  // 3. Navigation arborescente scrollable
+                  Expanded(
+                    child: ListView(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 4,
+                        vertical: AppSpacing.xs,
+                      ),
+                      children: [
+                        // --- SECTION PRINCIPALE ---
+                    if (!collapsed)
                       const _SidebarSectionTitle('ACTIVITÉ PRINCIPALE')
                     else
                       _buildCollapsedDivider(colorScheme),
@@ -219,7 +252,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Tableau de bord',
                         selected: widget.activeDestination ==
                             SidebarDestination.dashboard,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.dashboard),
                       ),
@@ -229,7 +262,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Ventes & Caisse',
                         selected: widget.activeDestination ==
                             SidebarDestination.sales,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.sales),
                       ),
@@ -239,7 +272,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Stock & Produits',
                         selected: widget.activeDestination ==
                             SidebarDestination.inventory,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.inventory),
                       ),
@@ -249,7 +282,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Analyse du Stock',
                         selected: widget.activeDestination ==
                             SidebarDestination.stockValuation,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget.onDestinationSelected(
                             SidebarDestination.stockValuation),
                       ),
@@ -259,7 +292,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Clients & Dettes',
                         selected: widget.activeDestination ==
                             SidebarDestination.customers,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.customers),
                       ),
@@ -270,7 +303,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Bureau de Change',
                         selected: widget.activeDestination ==
                             SidebarDestination.dashboard,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.dashboard),
                       ),
@@ -280,7 +313,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Clients & Devises',
                         selected: widget.activeDestination ==
                             SidebarDestination.customers,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.customers),
                       ),
@@ -289,7 +322,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                     const SizedBox(height: AppSpacing.xs),
 
                     // --- SECTION MODULES COMMERCIAUX ---
-                    if (!_isCollapsed)
+                    if (!collapsed)
                       const _SidebarSectionTitle('MODULES & COMMERCE')
                     else
                       _buildCollapsedDivider(colorScheme),
@@ -301,7 +334,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Sessions de Caisse',
                         selected: widget.activeDestination ==
                             SidebarDestination.cashSessions,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget.onDestinationSelected(
                             SidebarDestination.cashSessions),
                       ),
@@ -314,7 +347,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                             SidebarDestination.expenses,
                         badgeText: expensesGranted ? null : 'ESSENTIEL',
                         isLocked: !expensesGranted,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => _openModule(
                           context,
                           module: ArikeModule.expenses,
@@ -331,7 +364,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                             SidebarDestination.procurement,
                         badgeText: procurementGranted ? null : 'ESSENTIEL',
                         isLocked: !procurementGranted,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => _openModule(
                           context,
                           module: ArikeModule.purchases,
@@ -348,7 +381,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                             SidebarDestination.salesOrders,
                         badgeText: salesOrdersGranted ? null : 'ESSENTIEL',
                         isLocked: !salesOrdersGranted,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => _openModule(
                           context,
                           module: ArikeModule.salesOrders,
@@ -365,7 +398,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                             SidebarDestination.stockTransfer,
                         badgeText: subController.isModuleGranted(ArikeModule.multiShop) ? null : 'PRO',
                         isLocked: !subController.isModuleGranted(ArikeModule.multiShop),
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => _openModule(
                           context,
                           module: ArikeModule.multiShop,
@@ -382,7 +415,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                             SidebarDestination.reports,
                         badgeText: reportsGranted ? null : 'PRO',
                         isLocked: !reportsGranted,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => _openModule(
                           context,
                           module: ArikeModule.reports,
@@ -398,7 +431,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                             SidebarDestination.salesAnalysis,
                         badgeText: reportsGranted ? null : 'PRO',
                         isLocked: !reportsGranted,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => _openModule(
                           context,
                           module: ArikeModule.reports,
@@ -414,7 +447,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Calculateurs & Devis',
                         selected: widget.activeDestination ==
                             SidebarDestination.calculators,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget.onDestinationSelected(
                             SidebarDestination.calculators),
                       ),
@@ -427,7 +460,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                             SidebarDestination.fxExchange,
                         badgeText: subController.isModuleGranted(ArikeModule.fxExchange) ? null : 'PRO',
                         isLocked: !subController.isModuleGranted(ArikeModule.fxExchange),
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => _openModule(
                           context,
                           module: ArikeModule.fxExchange,
@@ -439,7 +472,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                     const SizedBox(height: AppSpacing.xs),
 
                     // --- SECTION ENTREPRISE & CONFIGURATION ---
-                    if (!_isCollapsed)
+                    if (!collapsed)
                       const _SidebarSectionTitle('ENTREPRISE & CONFIGURATION')
                     else
                       _buildCollapsedDivider(colorScheme),
@@ -451,7 +484,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Équipe & Vendeurs',
                         selected: widget.activeDestination ==
                             SidebarDestination.users,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.users),
                       ),
@@ -462,7 +495,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Rôles & Permissions',
                         selected: widget.activeDestination ==
                             SidebarDestination.roles,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.roles),
                       ),
@@ -473,7 +506,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Mes Boutiques',
                         selected: widget.activeDestination ==
                             SidebarDestination.shops,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.shops),
                       ),
@@ -486,7 +519,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                             SidebarDestination.subscription,
                         badgeText: subDetails.planName,
                         badgeColor: Colors.amber.shade800,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget.onDestinationSelected(
                             SidebarDestination.subscription),
                       ),
@@ -497,7 +530,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Paramètres',
                         selected: widget.activeDestination ==
                             SidebarDestination.settings,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.settings),
                       ),
@@ -508,7 +541,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                         label: 'Journal d\'Audit',
                         selected: widget.activeDestination ==
                             SidebarDestination.audit,
-                        isCollapsed: _isCollapsed,
+                        isCollapsed: collapsed,
                         onTap: () => widget
                             .onDestinationSelected(SidebarDestination.audit),
                       ),
@@ -517,8 +550,10 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
               ),
 
               // 4. Pied de Sidebar : Synchro cloud & Verrouillage
-              _buildFooter(context, colorScheme),
+              _buildFooter(context, colorScheme, collapsed: collapsed),
             ],
+          );
+            },
           );
         },
       ),
@@ -543,9 +578,10 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
   Widget _buildHeader(
     BuildContext context,
     ColorScheme colorScheme,
-    ThemeData theme,
-  ) {
-    if (_isCollapsed) {
+    ThemeData theme, {
+    required bool collapsed,
+  }) {
+    if (collapsed) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 12),
         decoration: BoxDecoration(
@@ -616,7 +652,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: () => setState(() => _isCollapsed = false),
+                  onTap: () => _setManualCollapsed(false),
                   borderRadius: BorderRadius.circular(8),
                   hoverColor:
                       colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
@@ -770,7 +806,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
             child: Material(
               color: Colors.transparent,
               child: InkWell(
-                onTap: () => setState(() => _isCollapsed = true),
+                onTap: () => _setManualCollapsed(true),
                 borderRadius: BorderRadius.circular(8),
                 hoverColor:
                     colorScheme.surfaceContainerHighest.withValues(alpha: 0.6),
@@ -790,12 +826,15 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
     );
   }
 
-  Widget _buildActionButton(ColorScheme colorScheme) {
-    if (_isCollapsed) {
+  Widget _buildActionButton(
+    ColorScheme colorScheme, {
+    required bool collapsed,
+  }) {
+    if (collapsed) {
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: Tooltip(
-          message: 'Nouvelle Vente (F1)',
+          message: 'Nouvelle Vente (F2)',
           waitDuration: const Duration(milliseconds: 300),
           child: Container(
             width: 40,
@@ -898,7 +937,7 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const Text(
-                      'F1',
+                      'F2',
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 9.5,
@@ -916,11 +955,15 @@ class _DesktopSidebarState extends State<DesktopSidebar> {
     );
   }
 
-  Widget _buildFooter(BuildContext context, ColorScheme colorScheme) {
+  Widget _buildFooter(
+    BuildContext context,
+    ColorScheme colorScheme, {
+    required bool collapsed,
+  }) {
     ensureUiScaleDependencies();
     final scaleController = sl<UiScaleController>();
 
-    if (_isCollapsed) {
+    if (collapsed) {
       return Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
@@ -1168,12 +1211,12 @@ class _SidebarItemState extends State<_SidebarItem> {
         child: Tooltip(
           message: tooltipMessage,
           waitDuration: const Duration(milliseconds: 300),
-          child: MouseRegion(
-            onEnter: (_) => setState(() => _isHovered = true),
-            onExit: (_) => setState(() => _isHovered = false),
-            cursor: SystemMouseCursors.click,
-            child: GestureDetector(
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
               onTap: widget.onTap,
+              onHover: (hovered) => setState(() => _isHovered = hovered),
+              borderRadius: BorderRadius.circular(9),
               child: AnimatedContainer(
                 duration: const Duration(milliseconds: 150),
                 height: 38,
@@ -1235,12 +1278,12 @@ class _SidebarItemState extends State<_SidebarItem> {
 
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 1.5, horizontal: 6),
-      child: MouseRegion(
-        onEnter: (_) => setState(() => _isHovered = true),
-        onExit: (_) => setState(() => _isHovered = false),
-        cursor: SystemMouseCursors.click,
-        child: GestureDetector(
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
           onTap: widget.onTap,
+          onHover: (hovered) => setState(() => _isHovered = hovered),
+          borderRadius: BorderRadius.circular(8),
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
             constraints: const BoxConstraints(minHeight: 38),

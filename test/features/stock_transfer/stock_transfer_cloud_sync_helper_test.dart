@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/features/stock_transfer/data/utils/stock_transfer_cloud_sync_helper.dart';
-import 'package:venteapp/features/stock_transfer/domain/entities/stock_transfer.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/features/stock_transfer/data/utils/stock_transfer_cloud_sync_helper.dart';
+import 'package:ARIKE/features/stock_transfer/domain/entities/stock_transfer.dart';
 
 void main() {
   group('StockTransferCloudSyncHelper ship clamp', () {

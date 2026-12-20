@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../../app/theme/app_tokens.dart';
 import '../../../../../shared/components/app_page_container.dart';
 import '../../../../auth/domain/entities/auth_entities.dart';
-import '../../../domain/entities/settings_entities.dart';
 import '../../bloc/settings_bloc.dart';
 import '../../widgets/settings_confirmation.dart';
 
@@ -25,10 +24,7 @@ class ReceiptsPrinterSettingsPage extends StatefulWidget {
 class _ReceiptsPrinterSettingsPageState extends State<ReceiptsPrinterSettingsPage> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _footerController;
-  String _paperFormat = '58mm'; // 58mm, 80mm, A4
-  bool _showQrCode = true;
-  bool _showSellerName = true;
-  bool _initialized = false;
+  bool _footerInitialized = false;
 
   @override
   void initState() {
@@ -36,13 +32,10 @@ class _ReceiptsPrinterSettingsPageState extends State<ReceiptsPrinterSettingsPag
     _footerController = TextEditingController();
   }
 
-  void _hydrate(ShopConfiguration config) {
-    if (_initialized) return;
+  void _hydrateFooterIfNeeded(ShopConfiguration config) {
+    if (_footerInitialized) return;
     _footerController.text = config.receipts.footer ?? '';
-    _paperFormat = config.commerce.paperFormat;
-    _showSellerName = config.commerce.showSellerName;
-    _showQrCode = config.commerce.showQrCode;
-    _initialized = true;
+    _footerInitialized = true;
   }
 
   @override
@@ -65,7 +58,10 @@ class _ReceiptsPrinterSettingsPageState extends State<ReceiptsPrinterSettingsPag
           if (config == null) {
             return const Center(child: CircularProgressIndicator());
           }
-          _hydrate(config);
+          _hydrateFooterIfNeeded(config);
+          final paperFormat = config.commerce.paperFormat;
+          final showSellerName = config.commerce.showSellerName;
+          final showQrCode = config.commerce.showQrCode;
 
           return AppPageContainer(
             child: SingleChildScrollView(
@@ -123,7 +119,7 @@ class _ReceiptsPrinterSettingsPageState extends State<ReceiptsPrinterSettingsPag
                             ButtonSegment(value: '80mm', label: Text('80 mm (Grand)')),
                             ButtonSegment(value: 'A4', label: Text('Format A4')),
                           ],
-                          selected: {_paperFormat},
+                          selected: {paperFormat},
                           onSelectionChanged: widget.canWrite
                               ? (set) async {
                                   final newFormat = set.first;
@@ -133,8 +129,7 @@ class _ReceiptsPrinterSettingsPageState extends State<ReceiptsPrinterSettingsPag
                                     message: 'Changer le format d\'impression du ticket vers $newFormat ?',
                                     confirmLabel: 'Modifier',
                                   );
-                                  if (ok && mounted) {
-                                    setState(() => _paperFormat = newFormat);
+                                  if (ok && context.mounted) {
                                     context.read<SettingsBloc>().add(
                                           SettingsOptionUpdated(
                                             input: UpdateShopSettingsInput(paperFormat: newFormat),
@@ -165,9 +160,9 @@ class _ReceiptsPrinterSettingsPageState extends State<ReceiptsPrinterSettingsPag
                           SettingsSwitchListTile(
                             contentPadding: EdgeInsets.zero,
                             title: const Text('Afficher le nom du vendeur'),
-                            value: _showSellerName,
+                            value: showSellerName,
                             confirmationTitle: 'Nom du vendeur',
-                            confirmationMessage: _showSellerName
+                            confirmationMessage: showSellerName
                                 ? 'Masquer le nom du vendeur sur le ticket de caisse ?'
                                 : 'Afficher le nom du vendeur sur le ticket de caisse ?',
                             onChanged: widget.canWrite
@@ -187,9 +182,9 @@ class _ReceiptsPrinterSettingsPageState extends State<ReceiptsPrinterSettingsPag
                             contentPadding: EdgeInsets.zero,
                             title: const Text('Afficher le QR Code de vérification'),
                             subtitle: const Text('Permet de scanner le ticket pour authenticité'),
-                            value: _showQrCode,
+                            value: showQrCode,
                             confirmationTitle: 'QR Code sur le reçu',
-                            confirmationMessage: _showQrCode
+                            confirmationMessage: showQrCode
                                 ? 'Désactiver le QR Code d\'authenticité sur le ticket ?'
                                 : 'Activer l\'impression du QR Code d\'authenticité sur le ticket ?',
                             onChanged: widget.canWrite

@@ -32,6 +32,7 @@ class SaleListPage extends StatefulWidget {
 class _SaleListPageState extends State<SaleListPage> {
   final _searchController = TextEditingController();
   SaleStatus? _statusFilter;
+  bool _cashQueueOnly = false;
 
   bool get _canCreate => PermissionGuard.can(
         widget.session.user.permissions,
@@ -108,8 +109,9 @@ class _SaleListPageState extends State<SaleListPage> {
                 ),
                 ResponsiveBuilder(
                   builder: (context, screenType) {
-                    final horizontal =
-                        Breakpoints.horizontalPadding(screenType);
+                    final horizontal = Breakpoints.horizontalPaddingForWidth(
+                      MediaQuery.sizeOf(context).width,
+                    );
                     return Padding(
                       padding: EdgeInsets.fromLTRB(
                         horizontal,
@@ -147,71 +149,99 @@ class _SaleListPageState extends State<SaleListPage> {
                 ),
                 SizedBox(
                   height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
-                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                    children: [
-                      FilterChip(
-                        label: const Text('Toutes'),
-                        selected: _statusFilter == null,
-                        onSelected: (_) => setState(() => _statusFilter = null),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      FilterChip(
-                        label: const Text('En attente'),
-                        selected: _statusFilter == SaleStatus.pending,
-                        onSelected: (s) => setState(
-                          () => _statusFilter = s ? SaleStatus.pending : null,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      FilterChip(
-                        label: const Text('En caisse'),
-                        selected: _statusFilter == SaleStatus.processing,
-                        onSelected: (s) => setState(
-                          () => _statusFilter = s ? SaleStatus.processing : null,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      FilterChip(
-                        label: const Text('Brouillons'),
-                        selected: _statusFilter == SaleStatus.draft,
-                        onSelected: (s) => setState(
-                          () => _statusFilter = s ? SaleStatus.draft : null,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      FilterChip(
-                        label: const Text('Retournées'),
-                        selected: _statusFilter == SaleStatus.returned,
-                        onSelected: (s) => setState(
-                          () => _statusFilter = s ? SaleStatus.returned : null,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      FilterChip(
-                        label: const Text('Finalisées'),
-                        selected: _statusFilter == SaleStatus.completed,
-                        onSelected: (s) => setState(
-                          () => _statusFilter = s ? SaleStatus.completed : null,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                      const SizedBox(width: AppSpacing.xs),
-                      FilterChip(
-                        label: const Text('Annulées'),
-                        selected: _statusFilter == SaleStatus.cancelled,
-                        onSelected: (s) => setState(
-                          () => _statusFilter = s ? SaleStatus.cancelled : null,
-                        ),
-                        visualDensity: VisualDensity.compact,
-                      ),
-                    ],
+                  child: BlocBuilder<SaleListBloc, SaleListState>(
+                    builder: (context, chipState) {
+                      final cashQueueCount = chipState.sales
+                          .where((s) =>
+                              s.status == SaleStatus.pending ||
+                              s.status == SaleStatus.processing)
+                          .length;
+                      return ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                        children: [
+                          FilterChip(
+                            label: const Text('Toutes'),
+                            selected: _statusFilter == null && !_cashQueueOnly,
+                            onSelected: (_) => setState(() {
+                              _statusFilter = null;
+                              _cashQueueOnly = false;
+                            }),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          FilterChip(
+                            label: Text('File Caisse ($cashQueueCount)'),
+                            selected: _cashQueueOnly,
+                            onSelected: (s) => setState(() {
+                              _cashQueueOnly = s;
+                              if (s) _statusFilter = null;
+                            }),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          FilterChip(
+                            label: const Text('En attente'),
+                            selected: !_cashQueueOnly && _statusFilter == SaleStatus.pending,
+                            onSelected: (s) => setState(() {
+                              _cashQueueOnly = false;
+                              _statusFilter = s ? SaleStatus.pending : null;
+                            }),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          FilterChip(
+                            label: const Text('En caisse'),
+                            selected: !_cashQueueOnly && _statusFilter == SaleStatus.processing,
+                            onSelected: (s) => setState(() {
+                              _cashQueueOnly = false;
+                              _statusFilter = s ? SaleStatus.processing : null;
+                            }),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          FilterChip(
+                            label: const Text('Brouillons'),
+                            selected: !_cashQueueOnly && _statusFilter == SaleStatus.draft,
+                            onSelected: (s) => setState(() {
+                              _cashQueueOnly = false;
+                              _statusFilter = s ? SaleStatus.draft : null;
+                            }),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          FilterChip(
+                            label: const Text('Retournées'),
+                            selected: !_cashQueueOnly && _statusFilter == SaleStatus.returned,
+                            onSelected: (s) => setState(() {
+                              _cashQueueOnly = false;
+                              _statusFilter = s ? SaleStatus.returned : null;
+                            }),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          FilterChip(
+                            label: const Text('Finalisées'),
+                            selected: !_cashQueueOnly && _statusFilter == SaleStatus.completed,
+                            onSelected: (s) => setState(() {
+                              _cashQueueOnly = false;
+                              _statusFilter = s ? SaleStatus.completed : null;
+                            }),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          FilterChip(
+                            label: const Text('Annulées'),
+                            selected: !_cashQueueOnly && _statusFilter == SaleStatus.cancelled,
+                            onSelected: (s) => setState(() {
+                              _cashQueueOnly = false;
+                              _statusFilter = s ? SaleStatus.cancelled : null;
+                            }),
+                            visualDensity: VisualDensity.compact,
+                          ),
+                        ],
+                      );
+                    },
                   ),
                 ),
                 const SizedBox(height: AppSpacing.xs),
@@ -265,7 +295,14 @@ class _SaleListPageState extends State<SaleListPage> {
                             child: Builder(
                               builder: (context) {
                                 final sortedSales = state.sales
-                                    .where((s) => _statusFilter == null || s.status == _statusFilter)
+                                    .where((s) {
+                                      if (_cashQueueOnly) {
+                                        return s.status == SaleStatus.pending ||
+                                            s.status == SaleStatus.processing;
+                                      }
+                                      return _statusFilter == null ||
+                                          s.status == _statusFilter;
+                                    })
                                     .toList()
                                   ..sort((a, b) {
                                     final cmp =

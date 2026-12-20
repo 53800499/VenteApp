@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/di/injection_container.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../shared/components/action_feedback.dart';
 import '../../../../shared/utils/module_labels.dart';
 import '../../domain/services/subscription_controller.dart';
 import '../pages/subscription_page.dart';
@@ -192,13 +192,10 @@ class ModuleLockedView extends StatelessWidget {
                       try {
                         ensureSubscriptionDependencies();
                         await sl<SubscriptionController>().refreshFromRemote();
-                        messenger?.hideCurrentSnackBar();
-                        messenger?.showSnackBar(
-                          const SnackBar(
-                            content: Text('Droits d\'accès mis à jour avec succès.'),
-                            backgroundColor: Color(0xFF2E7D32),
-                            duration: Duration(seconds: 2),
-                          ),
+                        ActionFeedback.showSuccessToastOnMessenger(
+                          messenger,
+                          'Droits d\'accès mis à jour avec succès.',
+                          duration: const Duration(seconds: 2),
                         );
                       } catch (_) {
                         messenger?.hideCurrentSnackBar();

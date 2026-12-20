@@ -21,6 +21,7 @@ import 'product_sales_detail_page.dart';
 import '../../../../shared/components/app_page_container.dart';
 import '../../../../core/responsive/breakpoints.dart';
 import '../widgets/desktop_sales_analysis_view.dart';
+import '../widgets/sales_trend_chart.dart';
 
 Future<void> _refreshSalesAnalysis(BuildContext context) async {
   final bloc = context.read<SalesAnalysisBloc>();
@@ -1201,10 +1202,6 @@ class _TrendsTab extends StatelessWidget {
       );
     }
 
-    final maxRevenue = trends.points
-        .map((p) => p.revenue)
-        .reduce((a, b) => a > b ? a : b);
-
     return Stack(
       children: [
         ListView(
@@ -1250,41 +1247,25 @@ class _TrendsTab extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.md),
+            SalesTrendChart(trends: trends),
+            const SizedBox(height: AppSpacing.md),
             ...trends.points.map((point) {
-              final barFraction =
-                  maxRevenue > 0 ? point.revenue / maxRevenue : 0.0;
               return Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.md),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              point.label,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                          ),
-                          Text(formatFcfa(point.revenue)),
-                        ],
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: barFraction,
-                          minHeight: 8,
+                child: ListTile(
+                  title: Text(
+                    point.label,
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  subtitle: Text(
+                    '${point.saleCount} vente(s) · '
+                    '${formatQuantitySold(point.quantitySold)} article(s)',
+                  ),
+                  trailing: Text(
+                    formatFcfa(point.revenue),
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        '${point.saleCount} vente(s) · '
-                        '${formatQuantitySold(point.quantitySold)} article(s)',
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                    ],
                   ),
                 ),
               );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/di/injection_container.dart';
@@ -40,6 +41,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
 
   final _phoneController = TextEditingController();
   final _codeController = TextEditingController();
+  final _pinFocusNode = FocusNode();
 
   _ForgotPinStep _step = _ForgotPinStep.phone;
   bool _submitting = false;
@@ -58,6 +60,7 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
   void dispose() {
     _phoneController.dispose();
     _codeController.dispose();
+    _pinFocusNode.dispose();
     super.dispose();
   }
 
@@ -190,17 +193,85 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
   }
 
   void _onPinDigit(String digit) {
+    if (_submitting) return;
     if (_confirmingPin) {
-      if (_confirmPin.length >= _maxPinLength) return;
-      setState(() => _confirmPin += digit);
-      if (_confirmPin.length == _maxPinLength) _submitNewPin();
+      if (_confirmPin.length >= _pin.length) return;
+      setState(() {
+        _error = null;
+        _confirmPin += digit;
+      });
+      if (_confirmPin.length == _pin.length) _validateAndSubmitConfirmPin();
       return;
     }
     if (_pin.length >= _maxPinLength) return;
-    setState(() => _pin += digit);
+    setState(() {
+      _error = null;
+      _pin += digit;
+    });
     if (_pin.length == _maxPinLength) {
       setState(() => _confirmingPin = true);
     }
+  }
+
+  void _advanceFromInitialPin() {
+    if (_pin.length < _minPinLength) {
+      setState(() => _error = 'Minimum $_minPinLength chiffres requis.');
+      return;
+    }
+    setState(() {
+      _error = null;
+      _confirmingPin = true;
+    });
+  }
+
+  void _validateAndSubmitConfirmPin() {
+    if (_confirmPin.length < _minPinLength) {
+      setState(() => _error = 'Confirmez votre code PIN.');
+      return;
+    }
+    if (_confirmPin != _pin) {
+      setState(() {
+        _error = 'Les deux codes PIN ne correspondent pas.';
+        _confirmPin = '';
+      });
+      return;
+    }
+    _submitNewPin();
+  }
+
+  KeyEventResult _handlePinKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent || _submitting) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final digit = switch (key) {
+      LogicalKeyboardKey.digit0 || LogicalKeyboardKey.numpad0 => '0',
+      LogicalKeyboardKey.digit1 || LogicalKeyboardKey.numpad1 => '1',
+      LogicalKeyboardKey.digit2 || LogicalKeyboardKey.numpad2 => '2',
+      LogicalKeyboardKey.digit3 || LogicalKeyboardKey.numpad3 => '3',
+      LogicalKeyboardKey.digit4 || LogicalKeyboardKey.numpad4 => '4',
+      LogicalKeyboardKey.digit5 || LogicalKeyboardKey.numpad5 => '5',
+      LogicalKeyboardKey.digit6 || LogicalKeyboardKey.numpad6 => '6',
+      LogicalKeyboardKey.digit7 || LogicalKeyboardKey.numpad7 => '7',
+      LogicalKeyboardKey.digit8 || LogicalKeyboardKey.numpad8 => '8',
+      LogicalKeyboardKey.digit9 || LogicalKeyboardKey.numpad9 => '9',
+      _ => null,
+    };
+    if (digit != null) {
+      _onPinDigit(digit);
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.backspace) {
+      _onPinBackspace();
+      return KeyEventResult.handled;
+    }
+    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.numpadEnter) {
+      if (_confirmingPin) {
+        _validateAndSubmitConfirmPin();
+      } else {
+        _advanceFromInitialPin();
+      }
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   void _onPinBackspace() {
@@ -386,35 +457,56 @@ class _ForgotPinPageState extends State<ForgotPinPage> {
 
   Widget _buildNewPinStep(BuildContext context) {
     final filled = _confirmingPin ? _confirmPin.length : _pin.length;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PageHeader(
-          icon: Icons.lock_reset_outlined,
-          title: _confirmingPin ? 'Confirmez le PIN' : 'Nouveau PIN',
-          subtitle: _confirmingPin
-              ? 'Saisissez à nouveau votre nouveau code.'
-              : 'Choisissez un code à 4 à 6 chiffres.',
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        PinPad(
-          filledCount: filled,
-          maxLength: _maxPinLength,
-          compact: true,
-          enabled: !_submitting,
-          onDigit: _onPinDigit,
-          onBackspace: _onPinBackspace,
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: AppSpacing.sm),
-          ErrorBanner(message: _error!),
-        ],
-        if (_submitting)
-          const Padding(
-            padding: EdgeInsets.only(top: AppSpacing.md),
-            child: Center(child: CircularProgressIndicator()),
+    final expectedLen = _confirmingPin ? _pin.length : _maxPinLength;
+    return Focus(
+      focusNode: _pinFocusNode,
+      autofocus: true,
+      onKeyEvent: _handlePinKeyEvent,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PageHeader(
+            icon: Icons.lock_reset_outlined,
+            title: _confirmingPin ? 'Confirmez le PIN' : 'Nouveau PIN',
+            subtitle: _confirmingPin
+                ? 'Saisissez à nouveau votre code (${_pin.length} chiffres).'
+                : 'Choisissez un code de $_minPinLength à $_maxPinLength chiffres.',
           ),
-      ],
+          const SizedBox(height: AppSpacing.lg),
+          PinPad(
+            filledCount: filled,
+            maxLength: expectedLen,
+            compact: true,
+            enabled: !_submitting,
+            onDigit: _onPinDigit,
+            onBackspace: _onPinBackspace,
+          ),
+          const SizedBox(height: AppSpacing.md),
+          if (!_confirmingPin)
+            FilledButton(
+              onPressed: !_submitting && _pin.length >= _minPinLength
+                  ? _advanceFromInitialPin
+                  : null,
+              child: const Text('Continuer'),
+            )
+          else
+            FilledButton(
+              onPressed: !_submitting && _confirmPin.length == _pin.length
+                  ? _validateAndSubmitConfirmPin
+                  : null,
+              child: const Text('Valider le nouveau PIN'),
+            ),
+          if (_error != null) ...[
+            const SizedBox(height: AppSpacing.sm),
+            ErrorBanner(message: _error!),
+          ],
+          if (_submitting)
+            const Padding(
+              padding: EdgeInsets.only(top: AppSpacing.md),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+        ],
+      ),
     );
   }
 }

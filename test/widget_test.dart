@@ -1,12 +1,12 @@
-﻿import 'package:flutter/widgets.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:venteapp/app/app.dart';
-import 'package:venteapp/app/di/injection_container.dart';
-import 'package:venteapp/features/onboarding/presentation/pages/splash_page.dart';
-
-import 'package:venteapp/core/auth/cloud_session_controller.dart';
+import 'package:ARIKE/app/app.dart';
+import 'package:ARIKE/app/di/injection_container.dart';
+import 'package:ARIKE/core/auth/cloud_session_controller.dart';
+import 'package:ARIKE/core/sync/sync_service.dart';
+import 'package:ARIKE/features/onboarding/presentation/pages/splash_page.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -27,9 +27,12 @@ void main() {
     // Dispose the widget tree to cancel repeating background animations
     await tester.pumpWidget(const SizedBox());
 
-    // Dispose the cloud session controller ticker to avoid pending timers
+    // Dispose the cloud session controller & sync service timers
     if (sl.isRegistered<CloudSessionController>()) {
       sl<CloudSessionController>().dispose();
+    }
+    if (sl.isRegistered<SyncService>()) {
+      sl<SyncService>().dispose();
     }
   });
 }

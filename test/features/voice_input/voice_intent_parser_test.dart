@@ -1,9 +1,9 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/features/voice_input/domain/entities/voice_draft.dart';
-import 'package:venteapp/features/voice_input/domain/services/entity_matcher.dart';
-import 'package:venteapp/features/voice_input/domain/services/voice_intent_parser.dart';
-import 'package:venteapp/features/voice_input/domain/services/voice_intent_router.dart';
-import 'package:venteapp/features/voice_input/domain/services/voice_replace_xy_parser.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/features/voice_input/domain/entities/voice_draft.dart';
+import 'package:ARIKE/features/voice_input/domain/services/entity_matcher.dart';
+import 'package:ARIKE/features/voice_input/domain/services/voice_intent_parser.dart';
+import 'package:ARIKE/features/voice_input/domain/services/voice_intent_router.dart';
+import 'package:ARIKE/features/voice_input/domain/services/voice_replace_xy_parser.dart';
 
 void main() {
   late VoiceIntentParser parser;

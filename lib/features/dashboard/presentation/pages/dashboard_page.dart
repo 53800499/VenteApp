@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/domain/entities/auth_entities.dart';
+import '../../../sales/presentation/pages/sale_detail_page.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/responsive/breakpoints.dart';
@@ -43,6 +44,17 @@ class _DashboardPageState extends State<DashboardPage> {
   void _showComingSoon(String module) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text('$module — bientôt disponible')),
+    );
+  }
+
+  void _openSaleDetail(BuildContext context, int saleId) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SaleDetailPage(
+          session: widget.session,
+          saleId: saleId,
+        ),
+      ),
     );
   }
 
@@ -103,13 +115,17 @@ class _DashboardPageState extends State<DashboardPage> {
                     onLowStockTap: widget.onLowStockTap,
                     onNewSaleTap: widget.onNewSaleTap,
                     onSalesHistoryTap: widget.onSalesHistoryTap,
+                    onRecentSaleTap: (sale) =>
+                        _openSaleDetail(context, sale.id),
                     onDebtorsTap: widget.onDebtorsTap,
                     onFxExchangeTap: widget.onFxExchangeTap,
                   );
                 }
 
                 // --- RENDU MOBILE STRICTEMENT IDENTIQUE ET PRÉSERVÉ ---
-                final horizontal = Breakpoints.horizontalPadding(screenType);
+                final horizontal = Breakpoints.horizontalPaddingForWidth(
+                  MediaQuery.sizeOf(context).width,
+                );
                 return RefreshIndicator(
                   onRefresh: () async {
                     context
@@ -201,7 +217,10 @@ class _DashboardPageState extends State<DashboardPage> {
                         ],
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      RecentSalesList(sales: data.recentSales),
+                      RecentSalesList(
+                        sales: data.recentSales,
+                        onSaleTap: (sale) => _openSaleDetail(context, sale.id),
+                      ),
                     ],
                   ),
                 );

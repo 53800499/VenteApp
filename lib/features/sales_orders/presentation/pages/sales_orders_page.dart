@@ -164,7 +164,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView>
                   .read<SalesOrderBloc>()
                   .add(const SalesOrderFeedbackCleared());
             } else if (state.successMessage != null) {
-              ActionFeedback.showInfo(context, state.successMessage!);
+              ActionFeedback.showSuccessToast(context, state.successMessage!);
               context
                   .read<SalesOrderBloc>()
                   .add(const SalesOrderFeedbackCleared());
@@ -343,7 +343,7 @@ class _SalesOrdersViewState extends State<_SalesOrdersView>
                     .read<SalesOrderBloc>()
                     .add(const SalesOrderFeedbackCleared());
               } else if (state.successMessage != null) {
-                ActionFeedback.showInfo(context, state.successMessage!);
+                ActionFeedback.showSuccessToast(context, state.successMessage!);
                 context
                     .read<SalesOrderBloc>()
                     .add(const SalesOrderFeedbackCleared());

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_tokens.dart';
-import '../../domain/entities/procurement_sync_entities.dart';
 import '../pages/procurement_sync_panel_page.dart';
 import 'procurement_sync_scope.dart';
 

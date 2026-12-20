@@ -162,6 +162,20 @@ class _CustomerDetailPageState extends State<CustomerDetailPage>
       appBar: AppBar(
         title: const Text('Fiche client'),
         actions: [
+          if (customer != null && customer.phone?.trim().isNotEmpty == true)
+            IconButton(
+              icon: const Icon(Icons.call_outlined),
+              tooltip: 'Appeler ${customer.phone}',
+              onPressed: () => _callCustomer(customer.phone!),
+            ),
+          if (customer != null &&
+              customer.hasDebt &&
+              customer.phone?.trim().isNotEmpty == true)
+            IconButton(
+              icon: const Icon(Icons.chat_outlined),
+              tooltip: 'Rappel WhatsApp',
+              onPressed: _sendReminder,
+            ),
           if (_canWrite && customer != null && !customer.isArchived && _isHomeShop)
             IconButton(
               icon: const Icon(Icons.edit_outlined),
@@ -205,7 +219,25 @@ class _CustomerDetailPageState extends State<CustomerDetailPage>
         label: const Text('Rappel WhatsApp'),
       );
     }
+    final phone = customer.phone?.trim();
+    if (phone != null && phone.isNotEmpty) {
+      return FloatingActionButton.extended(
+        onPressed: () => _callCustomer(phone),
+        icon: const Icon(Icons.call_outlined),
+        label: const Text('Appeler'),
+      );
+    }
     return null;
+  }
+
+  Future<void> _callCustomer(String phone) async {
+    final cleaned = phone.replaceAll(RegExp(r'\s+'), '');
+    final launched = await launchUrl(Uri(scheme: 'tel', path: cleaned));
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Impossible d\'appeler $phone.')),
+      );
+    }
   }
 
   Widget _buildBody() {
@@ -330,6 +362,15 @@ class _CustomerDetailPageState extends State<CustomerDetailPage>
                         const Icon(Icons.phone_outlined, size: 16),
                         const SizedBox(width: AppSpacing.xs),
                         Expanded(child: Text(customer.phone!)),
+                        if (customer.phone!.trim().isNotEmpty)
+                          TextButton.icon(
+                            onPressed: () => _callCustomer(customer.phone!),
+                            icon: const Icon(Icons.call_outlined, size: 16),
+                            label: const Text('Appeler'),
+                            style: TextButton.styleFrom(
+                              visualDensity: VisualDensity.compact,
+                            ),
+                          ),
                       ],
                     ),
                   ],
@@ -392,15 +433,32 @@ class _CustomerDetailPageState extends State<CustomerDetailPage>
                   ],
                 ),
               ),
-              if (_canPayDebt)
-                FilledButton.icon(
-                  onPressed: _recordPayment,
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 44),
-                  ),
-                  icon: const Icon(Icons.payments_outlined),
-                  label: const Text('Payer'),
-                ),
+              Wrap(
+                spacing: AppSpacing.xs,
+                runSpacing: AppSpacing.xs,
+                alignment: WrapAlignment.end,
+                children: [
+                  if (customer.phone != null &&
+                      customer.phone!.trim().isNotEmpty)
+                    OutlinedButton.icon(
+                      onPressed: _sendReminder,
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                      ),
+                      icon: const Icon(Icons.chat_outlined, size: 18),
+                      label: const Text('WhatsApp'),
+                    ),
+                  if (_canPayDebt)
+                    FilledButton.icon(
+                      onPressed: _recordPayment,
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(0, 44),
+                      ),
+                      icon: const Icon(Icons.payments_outlined),
+                      label: const Text('Payer'),
+                    ),
+                ],
+              ),
             ],
           ),
         ),

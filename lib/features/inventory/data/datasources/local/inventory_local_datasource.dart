@@ -155,7 +155,9 @@ class InventoryLocalDatasource {
     final search = filters.search?.trim();
     if (search != null && search.isNotEmpty) {
       final pattern = '%${search.toLowerCase()}%';
-      filter = filter & _db.products.name.lower().like(pattern);
+      filter = filter &
+          (_db.products.name.lower().like(pattern) |
+              _db.products.sku.lower().like(pattern));
     }
 
     final query = _db.select(_db.products).join([

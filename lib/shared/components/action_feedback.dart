@@ -29,6 +29,62 @@ class ActionFeedback {
       );
   }
 
+  /// Construit le toast de succès vert standard ARIKE ([AppColors.success]).
+  static SnackBar buildSuccessToast(
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    final clean = ProductionMessagePolicy.sanitize(message);
+    return SnackBar(
+      content: Row(
+        children: [
+          const Icon(
+            Icons.check_circle_outline_rounded,
+            color: Colors.white,
+            size: 20,
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              clean,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
+      backgroundColor: AppColors.success,
+      behavior: SnackBarBehavior.floating,
+      duration: duration,
+      showCloseIcon: true,
+      closeIconColor: Colors.white,
+    );
+  }
+
+  /// Affiche le toast de succès vert unifié sur un [ScaffoldMessengerState] déjà capturé.
+  static void showSuccessToastOnMessenger(
+    ScaffoldMessengerState? messenger,
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    if (messenger == null) return;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(buildSuccessToast(message, duration: duration));
+  }
+
+  /// Affiche le toast de succès vert unifié.
+  static void showSuccessToast(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+  }) {
+    showSuccessToastOnMessenger(
+      ScaffoldMessenger.of(context),
+      message,
+      duration: duration,
+    );
+  }
+
   static void showError(BuildContext context, Object error) {
     showErrorMessage(context, friendlyErrorMessage(error));
   }

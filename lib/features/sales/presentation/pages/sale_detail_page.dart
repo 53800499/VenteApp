@@ -293,12 +293,11 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
         saleId: widget.saleId,
       );
       if (!mounted) return;
-      await SaleFeedback.showSuccess(
-        context: context,
-        title: 'Prise en charge confirmée',
-        message: 'Vous êtes désormais le caissier responsable de cette vente.',
+      SaleFeedback.showSuccessToast(
+        context,
+        'Vente prise en charge — prête pour encaissement.',
       );
-      if (mounted) await _refreshSale();
+      await _refreshSale();
     } on Failure catch (e) {
       if (mounted) {
         await SaleFeedback.showErrorDialog(
@@ -599,25 +598,22 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
               amountReceived > sale.totalAmount
           ? amountReceived - sale.totalAmount
           : 0;
-      await SaleFeedback.showSuccess(
-        context: context,
-        title: 'Vente finalisée !',
-        message: change > 0
-            ? 'Encaissement validé. Monnaie à rendre : ${formatFcfa(change)}.'
-            : 'L\'encaissement a été validé et le stock mis à jour.',
+      SaleFeedback.showSuccessToast(
+        context,
+        change > 0
+            ? 'Vente finalisée ! Monnaie à rendre : ${formatFcfa(change)}.'
+            : 'Vente finalisée et stock mis à jour.',
       );
 
-      if (mounted) {
-        await Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => SaleReceiptPage(
-              session: widget.session,
-              sale: completedSale,
-            ),
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => SaleReceiptPage(
+            session: widget.session,
+            sale: completedSale,
           ),
-        );
-        await _refreshSale();
-      }
+        ),
+      );
+      await _refreshSale();
     } on Failure catch (e) {
       if (mounted) {
         await SaleFeedback.showErrorDialog(
@@ -654,12 +650,10 @@ class _SaleDetailPageState extends State<SaleDetailPage> {
 
   void _copyToClipboard(String text, String label) {
     Clipboard.setData(ClipboardData(text: text));
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('$label copié dans le presse-papier'),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
+    SaleFeedback.showSuccessToast(
+      context,
+      '$label copié dans le presse-papier',
+      duration: const Duration(seconds: 2),
     );
   }
 

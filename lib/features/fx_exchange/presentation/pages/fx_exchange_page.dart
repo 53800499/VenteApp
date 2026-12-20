@@ -7,7 +7,9 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/enums/permission.dart';
 import '../../../../shared/guards/permission_guard.dart';
+import '../../../../shared/components/action_feedback.dart';
 import '../../../../shared/components/app_header_actions.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
 import '../../domain/entities/fx_exchange_entities.dart';
 import '../../domain/services/fx_calculation_service.dart';
@@ -236,14 +238,10 @@ class _FxExchangeViewState extends State<_FxExchangeView> {
             c.successMessage != p.successMessage,
         listener: (context, state) {
           if (state.errorMessage != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.errorMessage!)),
-            );
+            ActionFeedback.showErrorMessage(context, state.errorMessage!);
           }
           if (state.successMessage != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text(state.successMessage!)),
-            );
+            ActionFeedback.showSuccessToast(context, state.successMessage!);
           }
         },
         builder: (context, state) {
@@ -266,16 +264,19 @@ class _FxExchangeViewState extends State<_FxExchangeView> {
             );
           }
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              context
-                  .read<FxExchangeBloc>()
-                  .add(const FxExchangeRefreshRequested());
-              await context.read<FxExchangeBloc>().stream.firstWhere(
-                    (s) => !s.isRefreshing,
-                  );
-            },
-            child: ListView(
+          return AppPageContainer(
+            maxWidth: 960,
+            padding: EdgeInsets.zero,
+            child: RefreshIndicator(
+              onRefresh: () async {
+                context
+                    .read<FxExchangeBloc>()
+                    .add(const FxExchangeRefreshRequested());
+                await context.read<FxExchangeBloc>().stream.firstWhere(
+                      (s) => !s.isRefreshing,
+                    );
+              },
+              child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
                 AppSpacing.md,
@@ -346,6 +347,7 @@ class _FxExchangeViewState extends State<_FxExchangeView> {
                     ),
                   ),
               ],
+            ),
             ),
           );
         },

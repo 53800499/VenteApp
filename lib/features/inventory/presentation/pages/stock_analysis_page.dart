@@ -42,6 +42,19 @@ class _StockAnalysisPageState extends State<StockAnalysisPage> {
   _StockAnalysisFilter _selectedFilter = _StockAnalysisFilter.all;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  int? _sortColumn;
+  bool _sortAscending = true;
+
+  void _toggleSort(int column) {
+    setState(() {
+      if (_sortColumn == column) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortColumn = column;
+        _sortAscending = column == 1;
+      }
+    });
+  }
 
   @override
   void initState() {
@@ -108,6 +121,23 @@ class _StockAnalysisPageState extends State<StockAnalysisPage> {
         result = result.where((i) => i.quantityInStock < 0).toList();
         result.sort((a, b) => a.quantityInStock.compareTo(b.quantityInStock));
         break;
+    }
+
+    if (_sortColumn != null) {
+      result = List<ProductStockValuation>.from(result);
+      result.sort((a, b) {
+        final int cmp = switch (_sortColumn) {
+          1 => a.productName.toLowerCase().compareTo(b.productName.toLowerCase()),
+          2 => a.quantityInStock.compareTo(b.quantityInStock),
+          3 => a.averagePurchasePrice.compareTo(b.averagePurchasePrice),
+          4 => a.purchaseValue.compareTo(b.purchaseValue),
+          5 => a.priceSell.compareTo(b.priceSell),
+          6 => a.potentialRevenue.compareTo(b.potentialRevenue),
+          7 => a.potentialMargin.compareTo(b.potentialMargin),
+          _ => 0,
+        };
+        return _sortAscending ? cmp : -cmp;
+      });
     }
 
     return result;
@@ -259,7 +289,7 @@ class _StockAnalysisPageState extends State<StockAnalysisPage> {
       subtitle:
           '${summary.totalUnitsInStock} unités · Capital immobilisé (FIFO/lots)',
       accentColor: Colors.blue.shade700,
-      backgroundColor: Colors.blue.shade50,
+      backgroundColor: Colors.blue.withValues(alpha: 0.10),
     );
 
     final card2 = _SummaryCard(
@@ -369,6 +399,12 @@ class _StockAnalysisPageState extends State<StockAnalysisPage> {
                 ),
               ),
             ),
+            const SizedBox(width: AppSpacing.xs),
+            IconButton(
+              icon: const Icon(Icons.refresh_rounded, size: 20),
+              tooltip: 'Actualiser la valorisation',
+              onPressed: _loadData,
+            ),
           ],
         );
 
@@ -474,53 +510,74 @@ class _StockAnalysisPageState extends State<StockAnalysisPage> {
         icon: Icons.qr_code_rounded,
         width: 120,
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Désignation Produit',
         icon: Icons.inventory_2_outlined,
         flex: 3,
         minWidth: 200,
+        isSorted: _sortColumn == 1,
+        sortAscending: _sortAscending,
+        onSort: () => _toggleSort(1),
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Stock Dispo',
         icon: Icons.warehouse_rounded,
         width: 120,
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
+        isSorted: _sortColumn == 2,
+        sortAscending: _sortAscending,
+        onSort: () => _toggleSort(2),
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'PMP Achat',
         icon: Icons.shopping_bag_outlined,
         width: 130,
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
+        isSorted: _sortColumn == 3,
+        sortAscending: _sortAscending,
+        onSort: () => _toggleSort(3),
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Capital Immobilisé',
         icon: Icons.account_balance_wallet_outlined,
         width: 150,
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
+        isSorted: _sortColumn == 4,
+        sortAscending: _sortAscending,
+        onSort: () => _toggleSort(4),
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Prix Vente',
         icon: Icons.sell_outlined,
         width: 120,
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
+        isSorted: _sortColumn == 5,
+        sortAscending: _sortAscending,
+        onSort: () => _toggleSort(5),
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'CA Potentiel',
         icon: Icons.point_of_sale_outlined,
         width: 150,
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
+        isSorted: _sortColumn == 6,
+        sortAscending: _sortAscending,
+        onSort: () => _toggleSort(6),
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Marge Potentielle',
         icon: Icons.trending_up_rounded,
         width: 150,
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
+        isSorted: _sortColumn == 7,
+        sortAscending: _sortAscending,
+        onSort: () => _toggleSort(7),
       ),
       const AppTableColumn(
         label: 'Statut',
@@ -814,7 +871,7 @@ class _StockAnalysisPageState extends State<StockAnalysisPage> {
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: const Text(
-          'Épuisé',
+          'Rupture',
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -832,7 +889,7 @@ class _StockAnalysisPageState extends State<StockAnalysisPage> {
           borderRadius: BorderRadius.circular(AppRadius.pill),
         ),
         child: const Text(
-          'Rupture',
+          'Stock faible',
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w700,
@@ -871,7 +928,9 @@ class _StockAnalysisPageState extends State<StockAnalysisPage> {
   ) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
-    final horizontal = Breakpoints.horizontalPadding(screenType);
+    final horizontal = Breakpoints.horizontalPaddingForWidth(
+      MediaQuery.sizeOf(context).width,
+    );
 
     return RefreshIndicator(
       onRefresh: () async => _loadData(),
@@ -1125,7 +1184,10 @@ class _StockAnalysisPageState extends State<StockAnalysisPage> {
     return FilterChip(
       selected: selected,
       label: Text(label),
-      onSelected: (_) => setState(() => _selectedFilter = filter),
+      onSelected: (_) => setState(() {
+        _selectedFilter = filter;
+        _sortColumn = null;
+      }),
       selectedColor: cs.primaryContainer,
       checkmarkColor: cs.primary,
       visualDensity: VisualDensity.compact,

@@ -1,14 +1,14 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:venteapp/core/database/app_database.dart';
-import 'package:venteapp/shared/enums/user_role.dart';
-import 'package:venteapp/core/errors/failures.dart';
-import 'package:venteapp/core/security/lockout_policy.dart';
-import 'package:venteapp/core/security/pin_hasher.dart';
-import 'package:venteapp/core/security/recovery_token_service.dart';
-import 'package:venteapp/core/storage/auth_credentials_storage.dart';
-import 'package:venteapp/core/storage/session_storage.dart';
-import 'package:venteapp/core/utils/time.dart';
-import 'package:venteapp/features/auth/data/repositories/auth_repository_impl.dart';
+﻿import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:ARIKE/core/database/app_database.dart';
+import 'package:ARIKE/shared/enums/user_role.dart';
+import 'package:ARIKE/core/errors/failures.dart';
+import 'package:ARIKE/core/security/lockout_policy.dart';
+import 'package:ARIKE/core/security/pin_hasher.dart';
+import 'package:ARIKE/core/security/recovery_token_service.dart';
+import 'package:ARIKE/core/storage/auth_credentials_storage.dart';
+import 'package:ARIKE/core/storage/session_storage.dart';
+import 'package:ARIKE/core/utils/time.dart';
+import 'package:ARIKE/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:uuid/uuid.dart';
 

@@ -8,6 +8,7 @@ import '../../../../core/network/widgets/offline_mode_banner.dart';
 import '../../../../core/utils/benin_period_range.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/components/app_desktop_data_table.dart';
+import 'sales_trend_chart.dart';
 import '../../../../shared/components/app_header_actions.dart';
 import '../../../../shared/components/empty_list_placeholder.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
@@ -1984,10 +1985,19 @@ class _DesktopSalesAnalysisViewState extends State<DesktopSalesAnalysisView> {
       );
     }).toList();
 
-    return AppDesktopDataTable(
-      minWidth: 880,
-      columns: columns,
-      rows: rows,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SalesTrendChart(trends: trends, height: 210),
+        const SizedBox(height: AppSpacing.md),
+        Expanded(
+          child: AppDesktopDataTable(
+            minWidth: 880,
+            columns: columns,
+            rows: rows,
+          ),
+        ),
+      ],
     );
   }
 }

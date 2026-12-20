@@ -2,7 +2,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../app/di/injection_container.dart';
+import '../../../../shared/components/action_feedback.dart';
 import '../../../../shared/components/app_dropdown.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/utils/module_labels.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/date_formatter.dart';
@@ -194,11 +196,10 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     _SuccessDetailRow(label: 'Moyen', value: _selectedProvider),
                     if (transactionId != null)
                       _SuccessDetailRow(label: 'Référence FedaPay', value: '#$transactionId'),
-                    if (details.expiresAt != null)
-                      _SuccessDetailRow(
-                        label: 'Valide jusqu\'au',
-                        value: AppDateFormatter.formatDateLong(details.expiresAt!),
-                      ),
+                    _SuccessDetailRow(
+                      label: 'Valide jusqu\'au',
+                      value: AppDateFormatter.formatDateLong(details.expiresAt),
+                    ),
                   ],
                 ),
               ),
@@ -378,89 +379,6 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     }
   }
 
-  void _executePlanPayment({
-    required String targetPlanCode,
-    required String targetPlanName,
-    required double price,
-  }) async {
-    final remoteService = sl.isRegistered<SubscriptionRemoteService>()
-        ? sl<SubscriptionRemoteService>()
-        : null;
-
-    if (remoteService != null) {
-      await remoteService.subscribe(
-        planCode: targetPlanCode,
-        durationDays: _durationDays,
-        provider: _selectedProvider,
-        paymentReference: 'FEDA-${DateTime.now().millisecondsSinceEpoch}',
-        amount: price,
-      );
-      await sl<SubscriptionController>().refreshFromRemote();
-    }
-
-    if (mounted) {
-      setState(() {
-        _details = sl<SubscriptionController>().details;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Paiement de ${price.toStringAsFixed(0)} FCFA réussi via $_selectedProvider ! Le forfait $targetPlanName est actif.'),
-          backgroundColor: Colors.green,
-        ),
-      );
-    }
-  }
-
-  void _executeAddonPayment({
-    required String addonTitle,
-    required double price,
-  }) {
-    final updatedModules = List<String>.from(_details.grantedModules);
-    if (!updatedModules.contains(addonTitle)) {
-      updatedModules.add(addonTitle);
-    }
-
-    final newTx = PaymentTransactionRecord(
-      id: 'tx_addon_${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}',
-      date: DateTime.now(),
-      planName: 'Option à la carte : $addonTitle',
-      amount: price,
-      currency: 'FCFA',
-      provider: _selectedProvider,
-      status: 'PAYÉ',
-    );
-
-    setState(() {
-      _details = SubscriptionDetails(
-        planCode: _details.planCode,
-        planName: _details.planName,
-        status: _details.status,
-        startedAt: _details.startedAt,
-        expiresAt: _details.expiresAt,
-        graceUntil: _details.graceUntil,
-        autoRenew: _details.autoRenew,
-        grantedModules: updatedModules,
-        capabilities: _details.capabilities,
-        maxUsers: _details.maxUsers,
-        maxShops: _details.maxShops,
-        currentUsersCount: _details.currentUsersCount,
-        currentShopsCount: _details.currentShopsCount,
-        paymentHistory: [newTx, ..._details.paymentHistory],
-      );
-    });
-
-    ensureSubscriptionDependencies();
-    sl<SubscriptionController>().updateSubscription(_details);
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Module "$addonTitle" débloqué et activé avec succès via $_selectedProvider !'),
-        backgroundColor: Colors.green,
-      ),
-    );
-  }
-
   void _showChangePlanDialog(BuildContext context, String targetPlanCode, String targetPlanName, double price) async {
     final isCurrent = _details.planCode.toUpperCase() == targetPlanCode.toUpperCase();
 
@@ -517,11 +435,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                     setState(() => _details = sl<SubscriptionController>().details);
                   }
                 }
-                messenger.showSnackBar(
-                  const SnackBar(
-                    content: Text('Votre passage au forfait gratuit a été enregistré avec succès.'),
-                    backgroundColor: Colors.green,
-                  ),
+                ActionFeedback.showSuccessToastOnMessenger(
+                  messenger,
+                  'Votre passage au forfait gratuit a été enregistré avec succès.',
                 );
               },
               child: const Text('Confirmer le passage en Gratuit'),
@@ -1547,8 +1463,9 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         title: const Text('Abonnement & Facturation ARIKE'),
         automaticallyImplyLeading: !widget.mandatoryGate,
       ),
-      body: SizedBox(
-        width: double.infinity,
+      body: AppPageContainer(
+        maxWidth: 960,
+        padding: EdgeInsets.zero,
         child: bodyContent,
       ),
     );

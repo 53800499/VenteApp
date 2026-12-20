@@ -1,8 +1,8 @@
-import 'package:dio/dio.dart';
+﻿import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:venteapp/core/errors/exception_mapper.dart';
-import 'package:venteapp/core/errors/failures.dart';
+import 'package:ARIKE/core/errors/exception_mapper.dart';
+import 'package:ARIKE/core/errors/failures.dart';
 
 void main() {
   group('mapDioException', () {

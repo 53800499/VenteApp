@@ -504,11 +504,11 @@ class _TileCalculatorPageState extends State<TileCalculatorPage> {
       shopName: widget.session.shop.name,
       calculatorLabel: 'Carrelage',
       inputs: {
-        'area': double.parse(_areaController.text),
-        'tileLengthCm': double.parse(_lengthController.text),
-        'tileWidthCm': double.parse(_widthController.text),
-        'piecesPerBox': int.parse(_piecesController.text),
-        'wastePercent': double.parse(_wasteController.text),
+        'area': CalculatorFormValidators.parseDoubleNormalized(_areaController.text),
+        'tileLengthCm': CalculatorFormValidators.parseDoubleNormalized(_lengthController.text),
+        'tileWidthCm': CalculatorFormValidators.parseDoubleNormalized(_widthController.text),
+        'piecesPerBox': CalculatorFormValidators.parseIntTrimmed(_piecesController.text),
+        'wastePercent': CalculatorFormValidators.parseDoubleNormalized(_wasteController.text),
       },
       metrics: _result!.metrics.map((m) => {
         'label': m.label,
@@ -559,11 +559,11 @@ class _TileCalculatorPageState extends State<TileCalculatorPage> {
       shopId: widget.session.shop.id,
       calculatorType: 'tile',
       input: {
-        'area': double.parse(_areaController.text),
-        'tileLengthCm': double.parse(_lengthController.text),
-        'tileWidthCm': double.parse(_widthController.text),
-        'piecesPerBox': int.parse(_piecesController.text),
-        'wastePercent': double.parse(_wasteController.text),
+        'area': CalculatorFormValidators.parseDoubleNormalized(_areaController.text),
+        'tileLengthCm': CalculatorFormValidators.parseDoubleNormalized(_lengthController.text),
+        'tileWidthCm': CalculatorFormValidators.parseDoubleNormalized(_widthController.text),
+        'piecesPerBox': CalculatorFormValidators.parseIntTrimmed(_piecesController.text),
+        'wastePercent': CalculatorFormValidators.parseDoubleNormalized(_wasteController.text),
       },
       result: {
         'estimatedPrice': _result!.estimatedPrice,

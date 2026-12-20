@@ -85,7 +85,7 @@ class ModuleAccessGuardImpl implements ModuleAccessGuard {
     }
 
     // 1. Tenant mismatch check
-    if (_license!.tenantId != _activeTenantId) {
+    if (_license.tenantId != _activeTenantId) {
       return LicenseState.tenantMismatch;
     }
 
@@ -103,14 +103,14 @@ class ModuleAccessGuardImpl implements ModuleAccessGuard {
 
     // 3. Signature verification check
     if (!LicenseVerifier.verifyLicense(
-      newLicense: _license!,
+      newLicense: _license,
       activeTenantId: _activeTenantId,
     )) {
       return LicenseState.suspended;
     }
 
     // 4. Status check
-    if (_license!.status == 'SUSPENDED') {
+    if (_license.status == 'SUSPENDED') {
       return LicenseState.suspended;
     }
 
@@ -123,11 +123,11 @@ class ModuleAccessGuardImpl implements ModuleAccessGuard {
     }
 
     // 6. Validity dates
-    if (!now.isBefore(_license!.validFrom) && !now.isAfter(_license!.validUntil)) {
+    if (!now.isBefore(_license.validFrom) && !now.isAfter(_license.validUntil)) {
       return LicenseState.active;
     }
 
-    if (!now.isAfter(_license!.graceUntil)) {
+    if (!now.isAfter(_license.graceUntil)) {
       return LicenseState.inGracePeriod;
     }
 
@@ -147,7 +147,7 @@ class ModuleAccessGuardImpl implements ModuleAccessGuard {
     if (_license == null) return false;
 
     final moduleKey = module.name;
-    return _license!.grantedModules.contains(moduleKey);
+    return _license.grantedModules.contains(moduleKey);
   }
 
   @override
@@ -163,8 +163,8 @@ class ModuleAccessGuardImpl implements ModuleAccessGuard {
   int getRemainingGraceDays() {
     if (_license == null) return 0;
     final now = _nowProvider();
-    if (now.isAfter(_license!.graceUntil)) return 0;
-    final difference = _license!.graceUntil.difference(now);
+    if (now.isAfter(_license.graceUntil)) return 0;
+    final difference = _license.graceUntil.difference(now);
     return difference.inDays.clamp(0, 365);
   }
 

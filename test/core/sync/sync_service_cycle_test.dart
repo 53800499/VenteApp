@@ -1,18 +1,18 @@
-import 'dart:async';
+﻿import 'dart:async';
 
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/errors/failures.dart';
-import 'package:venteapp/core/network/network_info.dart';
-import 'package:venteapp/core/network/network_monitor.dart';
-import 'package:venteapp/core/network/remote_api_guard.dart';
-import 'package:venteapp/core/sync/app_release_tier.dart';
-import 'package:venteapp/core/sync/remote_sync_port.dart';
-import 'package:venteapp/core/sync/sync_policy.dart';
-import 'package:venteapp/core/sync/sync_queue_datasource.dart';
-import 'package:venteapp/core/sync/sync_queue_processor.dart';
-import 'package:venteapp/core/sync/sync_service.dart';
-import 'package:venteapp/core/sync/sync_snapshot.dart';
+import 'package:ARIKE/core/errors/failures.dart';
+import 'package:ARIKE/core/network/network_info.dart';
+import 'package:ARIKE/core/network/network_monitor.dart';
+import 'package:ARIKE/core/network/remote_api_guard.dart';
+import 'package:ARIKE/core/sync/app_release_tier.dart';
+import 'package:ARIKE/core/sync/remote_sync_port.dart';
+import 'package:ARIKE/core/sync/sync_policy.dart';
+import 'package:ARIKE/core/sync/sync_queue_datasource.dart';
+import 'package:ARIKE/core/sync/sync_queue_processor.dart';
+import 'package:ARIKE/core/sync/sync_service.dart';
+import 'package:ARIKE/core/sync/sync_snapshot.dart';
 
 class FakeConnectivity implements Connectivity {
   final _controller = StreamController<List<ConnectivityResult>>.broadcast();

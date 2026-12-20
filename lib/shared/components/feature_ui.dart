@@ -99,6 +99,7 @@ class ModuleActionTile extends StatelessWidget {
     this.destructive = false,
     this.isLocked = false,
     this.lockedBadgeText,
+    this.trailing,
   });
 
   final IconData icon;
@@ -109,6 +110,7 @@ class ModuleActionTile extends StatelessWidget {
   final bool destructive;
   final bool isLocked;
   final String? lockedBadgeText;
+  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -192,6 +194,10 @@ class ModuleActionTile extends StatelessWidget {
                       ],
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.xs),
+                ],
+                if (trailing != null) ...[
+                  trailing!,
                   const SizedBox(width: AppSpacing.xs),
                 ],
                 Icon(

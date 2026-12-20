@@ -7,6 +7,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/storage/form_draft_storage.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/components/ui_primitives.dart';
 import '../../../../shared/enums/user_role.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
@@ -137,10 +138,12 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
       appBar: AppBar(
         title: Text(widget.isEditing ? 'Modifier le client' : 'Nouveau client'),
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(AppSpacing.md),
+      body: AppPageContainer.form(
+        padding: EdgeInsets.zero,
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.md),
           children: [
             if (_draftRestored) ...[
               const FeatureTipBanner(
@@ -238,6 +241,7 @@ class _CustomerFormPageState extends State<CustomerFormPage> {
                   : Text(widget.isEditing ? 'Enregistrer' : 'Créer le client'),
             ),
           ],
+          ),
         ),
       ),
     );

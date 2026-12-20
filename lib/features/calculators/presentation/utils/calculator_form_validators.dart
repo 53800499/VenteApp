@@ -65,6 +65,11 @@ class CalculatorFormValidators {
     if (parsed == null || parsed < 0 || parsed > 100) return null;
     return parsed;
   }
+
+  static double parseDoubleNormalized(String value) =>
+      double.parse(value.trim().replaceAll(',', '.'));
+
+  static int parseIntTrimmed(String value) => int.parse(value.trim());
 }
 
 /// Libellés courts pour les listes déroulantes (évite les débordements UI).

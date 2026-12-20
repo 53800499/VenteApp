@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/features/auth/presentation/widgets/auth_split_layout.dart';
+import 'package:ARIKE/features/auth/presentation/widgets/auth_split_layout.dart';
 
 Widget _host(Widget child) => MaterialApp(home: Scaffold(body: child));
 

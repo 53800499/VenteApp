@@ -61,18 +61,14 @@ class ProcurementPriceUpdateFlow {
 
     final changes = _pricingService.detectCostChanges(items: checkInputs);
     if (changes.isEmpty) return true;
+    if (!context.mounted) return false;
 
-    final decisions = <ProcurementPriceDecision>[];
-    for (final change in changes) {
-      if (!context.mounted) return false;
-      final decision = await ProcurementPriceUpdateDialog.show(
-        context,
-        change: change,
-        pricingService: _pricingService,
-      );
-      if (decision == null) return false;
-      decisions.add(decision);
-    }
+    final decisions = await ProcurementBatchPriceUpdateDialog.show(
+      context,
+      changes: changes,
+      pricingService: _pricingService,
+    );
+    if (decisions == null) return false;
 
     final unitCosts = {
       for (final line in lines) line.productId: line.unitCost,

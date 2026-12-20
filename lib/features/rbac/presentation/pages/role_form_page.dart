@@ -7,6 +7,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/auth/widgets/cloud_session_guard.dart';
 import '../../../../core/errors/exception_mapper.dart';
 import '../../../../shared/components/action_feedback.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../domain/entities/rbac_entities.dart';
 import '../../domain/usecases/rbac_usecases.dart';
 import '../widgets/role_permissions_editor.dart';
@@ -145,7 +146,8 @@ class _RoleFormPageState extends State<RoleFormPage> {
       ),
       body: _buildBody(),
       bottomNavigationBar: SafeArea(
-        child: Padding(
+        child: AppPageContainer.form(
+          maxWidth: 720,
           padding: const EdgeInsets.all(AppSpacing.md),
           child: FilledButton(
             onPressed: _saving || _loadingCatalog ? null : _submit,
@@ -184,10 +186,13 @@ class _RoleFormPageState extends State<RoleFormPage> {
         .where((r) => r.code != widget.existingRole?.code)
         .toList();
 
-    return Form(
-      key: _formKey,
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+    return AppPageContainer.form(
+      maxWidth: 720,
+      padding: EdgeInsets.zero,
+      child: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           if (!widget.isEditing) ...[
             TextFormField(
@@ -261,6 +266,7 @@ class _RoleFormPageState extends State<RoleFormPage> {
             onChanged: (value) => setState(() => _selected = value),
           ),
         ],
+        ),
       ),
     );
   }

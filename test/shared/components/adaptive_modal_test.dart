@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/app/theme/app_theme.dart';
-import 'package:venteapp/features/sales/presentation/widgets/sale_feedback.dart';
-import 'package:venteapp/shared/components/action_feedback.dart';
-import 'package:venteapp/shared/components/adaptive_modal.dart';
+import 'package:ARIKE/app/theme/app_theme.dart';
+import 'package:ARIKE/features/sales/presentation/widgets/sale_feedback.dart';
+import 'package:ARIKE/shared/components/action_feedback.dart';
+import 'package:ARIKE/shared/components/adaptive_modal.dart';
 
 void main() {
   testWidgets('SaleFeedback.confirm with AppTheme.light on desktop', (tester) async {

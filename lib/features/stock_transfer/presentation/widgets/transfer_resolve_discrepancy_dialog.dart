@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../../../shared/components/app_dropdown.dart';
 
 import '../../../../app/theme/app_tokens.dart';
@@ -53,6 +54,7 @@ class _TransferResolveDiscrepancyDialogState
   late final TextEditingController _notesController;
   String _reason = StockTransferDiscrepancyReason.loss;
   String _resolution = StockTransferDiscrepancyResolution.writeOff;
+  String? _errorText;
 
   @override
   void initState() {
@@ -71,15 +73,13 @@ class _TransferResolveDiscrepancyDialogState
   void _submit() {
     final quantity = int.tryParse(_quantityController.text.trim()) ?? 0;
     if (quantity <= 0 || quantity > widget.maxQuantity) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
+      setState(
+        () => _errorText =
             'Indiquez une quantité entre 1 et ${widget.maxQuantity}.',
-          ),
-        ),
       );
       return;
     }
+    setState(() => _errorText = null);
 
     Navigator.pop(
       context,
@@ -107,10 +107,29 @@ class _TransferResolveDiscrepancyDialogState
               widget.productName,
               style: Theme.of(context).textTheme.titleSmall,
             ),
+            if (_errorText != null) ...[
+              const SizedBox(height: AppSpacing.sm),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.all(AppSpacing.sm),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(AppRadius.sm),
+                ),
+                child: Text(
+                  _errorText!,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onErrorContainer,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: AppSpacing.sm),
             TextField(
               controller: _quantityController,
               keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: InputDecoration(
                 labelText: 'Quantité (max ${widget.maxQuantity})',
                 border: const OutlineInputBorder(),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/di/injection_container.dart';
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
@@ -180,9 +181,12 @@ class _SaleReplacementPageState extends State<SaleReplacementPage> {
                         ),
                       ),
                     )
-                  : ListView(
-                      padding: const EdgeInsets.all(AppSpacing.md),
-                      children: [
+                  : AppPageContainer.form(
+                      maxWidth: 760,
+                      padding: EdgeInsets.zero,
+                      child: ListView(
+                        padding: const EdgeInsets.all(AppSpacing.md),
+                        children: [
                         Text(
                           'Vente ${widget.sale.receiptNumber ?? '#${widget.sale.id}'}',
                           style: Theme.of(context).textTheme.titleMedium,
@@ -216,6 +220,7 @@ class _SaleReplacementPageState extends State<SaleReplacementPage> {
                           ),
                         ),
                       ],
+                    ),
                     ),
     );
   }

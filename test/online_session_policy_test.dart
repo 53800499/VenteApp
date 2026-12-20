@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 
-import 'package:venteapp/core/errors/failures.dart';
-import 'package:venteapp/core/network/online_session_policy.dart';
+import 'package:ARIKE/core/errors/failures.dart';
+import 'package:ARIKE/core/network/online_session_policy.dart';
 
 void main() {
   group('OnlineSessionPolicy', () {

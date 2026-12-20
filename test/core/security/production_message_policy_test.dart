@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/security/production_message_policy.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/security/production_message_policy.dart';
 
 void main() {
   group('ProductionMessagePolicy.sanitize', () {

@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/shared/enums/permission.dart';
-import 'package:venteapp/shared/enums/user_role.dart';
-import 'package:venteapp/shared/guards/permission_guard.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/shared/enums/permission.dart';
+import 'package:ARIKE/shared/enums/user_role.dart';
+import 'package:ARIKE/shared/guards/permission_guard.dart';
 
 void main() {
   test('le rôle viewer peut lire les clients mais pas les créer', () {

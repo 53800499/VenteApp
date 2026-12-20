@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/utils/sale_payment_resolver.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/utils/sale_payment_resolver.dart';
 
 void main() {
   group('SalePaymentResolver', () {

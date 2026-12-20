@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/di/injection_container.dart';
@@ -20,6 +21,7 @@ import '../../../../core/network/widgets/offline_mode_banner.dart';
 import '../../../../core/sync/sync_service.dart';
 import '../../../../core/sync/sync_snapshot.dart';
 import '../../../../core/sync/widgets/sync_status_indicator.dart';
+import '../../../../shared/components/action_feedback.dart';
 import '../../../../shared/widgets/header_lock_button.dart';
 import '../../../../core/notifications/notification_orchestrator.dart';
 import '../../../../core/notifications/notification_permission_prompter.dart';
@@ -34,6 +36,7 @@ import '../../../shop/presentation/pages/more_page.dart';
 import '../../../fx_exchange/presentation/fx_workspace_mode_controller.dart';
 import '../../../fx_exchange/presentation/pages/fx_exchange_page.dart';
 import '../../../fx_exchange/domain/usecases/fx_exchange_usecases.dart';
+import '../../../help/presentation/pages/help_article_page.dart';
 import '../../../help/presentation/widgets/module_help_button.dart';
 import '../../../subscription/domain/entities/subscription_details.dart';
 import '../../../subscription/domain/services/subscription_controller.dart';
@@ -99,6 +102,15 @@ class _HomeShellPageState extends State<HomeShellPage> {
   final _inventoryNavKey = GlobalKey<NavigatorState>();
   final _stockValuationNavKey = GlobalKey<NavigatorState>();
   final _customersNavKey = GlobalKey<NavigatorState>();
+
+  final Set<SidebarDestination> _mountedDesktopDestinations = {
+    SidebarDestination.dashboard,
+    SidebarDestination.sales,
+    SidebarDestination.inventory,
+    SidebarDestination.stockValuation,
+    SidebarDestination.customers,
+  };
+  final Map<SidebarDestination, Widget> _desktopDestinationCache = {};
 
   @override
   void initState() {
@@ -177,15 +189,18 @@ class _HomeShellPageState extends State<HomeShellPage> {
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (messenger == null) return;
 
+    if (event.isSuccess) {
+      ActionFeedback.showSuccessToastOnMessenger(messenger, event.message);
+      return;
+    }
+
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         content: Row(
           children: [
-            Icon(
-              event.isSuccess
-                  ? Icons.cloud_done_rounded
-                  : Icons.cloud_off_rounded,
+            const Icon(
+              Icons.cloud_off_rounded,
               color: Colors.white,
               size: 20,
             ),
@@ -198,10 +213,8 @@ class _HomeShellPageState extends State<HomeShellPage> {
             ),
           ],
         ),
-        backgroundColor: event.isSuccess
-            ? const Color(0xFF2E7D32)
-            : const Color(0xFFE65100),
-        duration: Duration(seconds: event.isSuccess ? 3 : 6),
+        backgroundColor: const Color(0xFFE65100),
+        duration: const Duration(seconds: 6),
         behavior: SnackBarBehavior.floating,
         showCloseIcon: true,
       ),
@@ -397,6 +410,7 @@ class _HomeShellPageState extends State<HomeShellPage> {
   void _onSidebarDestinationSelected(SidebarDestination destination) {
     setState(() {
       _activeDestination = destination;
+      _mountedDesktopDestinations.add(destination);
       if (destination == SidebarDestination.dashboard) {
         _currentIndex = 0;
       } else if (destination == SidebarDestination.sales) {
@@ -406,24 +420,6 @@ class _HomeShellPageState extends State<HomeShellPage> {
         _currentIndex = 2;
       } else if (destination == SidebarDestination.customers) {
         _currentIndex = _useFxPrimary ? 1 : 3;
-      }
-
-      if (!_useFxPrimary) {
-        if (destination != SidebarDestination.inventory &&
-            destination != SidebarDestination.stockValuation) {
-          _productListBloc.add(
-                const ProductListLowStockToggled(false),
-              );
-        }
-        if (destination != SidebarDestination.customers) {
-          _customerListBloc.add(
-                const CustomerListShowDebtorsToggled(false),
-              );
-        }
-      } else if (destination != SidebarDestination.customers) {
-        _customerListBloc.add(
-              const CustomerListShowDebtorsToggled(false),
-            );
       }
     });
 
@@ -443,15 +439,20 @@ class _HomeShellPageState extends State<HomeShellPage> {
       String? description,
       IconData? icon,
     }) {
-      if (subCtrl.isModuleGranted(module)) {
-        return child;
-      }
-      return ModuleLockedView(
-        moduleName: moduleTitle,
-        requiredPlanName: subCtrl.getRequiredPlanForModule(module),
-        currentPlanName: subCtrl.details.planName,
-        description: description,
-        icon: icon,
+      return ValueListenableBuilder<SubscriptionDetails>(
+        valueListenable: subCtrl,
+        builder: (context, details, _) {
+          if (subCtrl.isModuleGranted(module)) {
+            return child;
+          }
+          return ModuleLockedView(
+            moduleName: moduleTitle,
+            requiredPlanName: subCtrl.getRequiredPlanForModule(module),
+            currentPlanName: details.planName,
+            description: description,
+            icon: icon,
+          );
+        },
       );
     }
 
@@ -587,45 +588,20 @@ class _HomeShellPageState extends State<HomeShellPage> {
   }
 
   Widget _buildDesktopContent() {
-    final isCore = _activeDestination == SidebarDestination.dashboard ||
-        _activeDestination == SidebarDestination.sales ||
-        _activeDestination == SidebarDestination.inventory ||
-        _activeDestination == SidebarDestination.stockValuation ||
-        _activeDestination == SidebarDestination.customers;
+    _mountedDesktopDestinations.add(_activeDestination);
 
-    final coreIndex = switch (_activeDestination) {
-      SidebarDestination.dashboard => 0,
-      SidebarDestination.sales => 1,
-      SidebarDestination.inventory => 2,
-      SidebarDestination.stockValuation => 3,
-      SidebarDestination.customers => 4,
-      _ => 0,
-    };
-
-    final coreStack = IndexedStack(
-      key: const ValueKey('desktop_core_indexed_stack'),
-      index: coreIndex,
+    return IndexedStack(
+      key: const ValueKey('desktop_all_destinations_stack'),
+      index: _activeDestination.index,
       children: [
-        _buildDestinationWidget(SidebarDestination.dashboard),
-        _buildDestinationWidget(SidebarDestination.sales),
-        _buildDestinationWidget(SidebarDestination.inventory),
-        _buildDestinationWidget(SidebarDestination.stockValuation),
-        _buildDestinationWidget(SidebarDestination.customers),
-      ],
-    );
-
-    return Stack(
-      fit: StackFit.expand,
-      children: [
-        Offstage(
-          offstage: !isCore,
-          child: coreStack,
-        ),
-        if (!isCore)
-          KeyedSubtree(
-            key: ValueKey('non_core_${_activeDestination.name}'),
-            child: _buildDestinationWidget(_activeDestination),
-          ),
+        for (final dest in SidebarDestination.values)
+          if (_mountedDesktopDestinations.contains(dest))
+            _desktopDestinationCache.putIfAbsent(
+              dest,
+              () => _buildDestinationWidget(dest),
+            )
+          else
+            const SizedBox.shrink(),
       ],
     );
   }
@@ -655,6 +631,27 @@ class _HomeShellPageState extends State<HomeShellPage> {
     }
     // 0 Accueil, 1 Ventes, 2 Stock, 3 Clients, 4 Plus
     return index == 0 || index == 4;
+  }
+
+  NavigatorState? get _activeNestedNavigator => switch (_activeDestination) {
+        SidebarDestination.dashboard => _dashboardNavKey.currentState,
+        SidebarDestination.sales => _salesNavKey.currentState,
+        SidebarDestination.inventory => _inventoryNavKey.currentState,
+        SidebarDestination.stockValuation =>
+          _stockValuationNavKey.currentState,
+        SidebarDestination.customers => _customersNavKey.currentState,
+        _ => null,
+      };
+
+  void _handleDesktopBack() {
+    final activeNav = _activeNestedNavigator;
+    if (activeNav != null && activeNav.canPop()) {
+      activeNav.pop();
+      return;
+    }
+    if (_activeDestination != SidebarDestination.dashboard) {
+      _onSidebarDestinationSelected(SidebarDestination.dashboard);
+    }
   }
 
   @override
@@ -761,25 +758,26 @@ class _HomeShellPageState extends State<HomeShellPage> {
                 );
 
           if (useRail) {
-            return PopScope(
-              canPop: false,
+            return CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.f2): () =>
+                    _openNewSale(context),
+                const SingleActivator(LogicalKeyboardKey.f1): () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => HelpArticlePage(
+                        articleId:
+                            _activeDestination.helpArticleId ?? 'dashboard',
+                      ),
+                    ),
+                  );
+                },
+              },
+              child: PopScope(
+                canPop: false,
               onPopInvokedWithResult: (didPop, result) {
                 if (didPop) return;
-                final activeNav = switch (_activeDestination) {
-                  SidebarDestination.dashboard => _dashboardNavKey.currentState,
-                  SidebarDestination.sales => _salesNavKey.currentState,
-                  SidebarDestination.inventory => _inventoryNavKey.currentState,
-                  SidebarDestination.stockValuation => _stockValuationNavKey.currentState,
-                  SidebarDestination.customers => _customersNavKey.currentState,
-                  _ => null,
-                };
-                if (activeNav != null && activeNav.canPop()) {
-                  activeNav.pop();
-                  return;
-                }
-                if (_activeDestination != SidebarDestination.dashboard) {
-                  _onSidebarDestinationSelected(SidebarDestination.dashboard);
-                }
+                _handleDesktopBack();
               },
               child: Scaffold(
                 floatingActionButton: _showShellVoiceFab(safeIndex, useFx)
@@ -805,6 +803,7 @@ class _HomeShellPageState extends State<HomeShellPage> {
                             onNavigateHome: () => _onSidebarDestinationSelected(
                               SidebarDestination.dashboard,
                             ),
+                            onBack: _handleDesktopBack,
                             onLock: () => context
                                 .read<AuthBloc>()
                                 .add(const AuthAppLockedRequested()),
@@ -823,6 +822,7 @@ class _HomeShellPageState extends State<HomeShellPage> {
                     ),
                   ],
                 ),
+              ),
               ),
             );
           }
@@ -1021,7 +1021,9 @@ class _ShellHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final horizontalPadding = Breakpoints.horizontalPadding(context.screenType);
+    final horizontalPadding = Breakpoints.horizontalPaddingForWidth(
+      MediaQuery.sizeOf(context).width,
+    );
 
     return Container(
       width: double.infinity,

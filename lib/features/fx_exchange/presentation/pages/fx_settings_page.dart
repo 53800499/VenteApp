@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../domain/entities/fx_exchange_entities.dart';
 import '../bloc/fx_exchange_bloc.dart';
 
@@ -65,8 +66,11 @@ class _FxSettingsPageState extends State<FxSettingsPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Configuration FX')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+      body: AppPageContainer.form(
+        maxWidth: 680,
+        padding: EdgeInsets.zero,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           SwitchListTile(
             title: const Text('Module Bureau de change'),
@@ -180,6 +184,7 @@ class _FxSettingsPageState extends State<FxSettingsPage> {
             child: const Text('Enregistrer'),
           ),
         ],
+        ),
       ),
     );
   }

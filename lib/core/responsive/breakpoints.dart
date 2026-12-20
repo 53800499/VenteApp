@@ -1,8 +1,13 @@
+import '../../app/theme/device_style_guide.dart';
 import 'screen_type.dart';
 
 abstract final class Breakpoints {
-  static const compactMax = 599.0;
-  static const mediumMax = 839.0;
+  static const smallPhoneMax = DeviceStyleGuide.smallPhoneMax;
+  static const compactMax = DeviceStyleGuide.phoneMax;
+  static const smallTabletMax = DeviceStyleGuide.smallTabletMax;
+  static const mediumMax = DeviceStyleGuide.mediumTabletMax;
+  static const largeTabletMax = DeviceStyleGuide.largeTabletMax;
+  static const tabletExpandedSidebarMin = DeviceStyleGuide.expandedSidebarMin;
 
   static const contentMaxCompact = double.infinity;
   static const contentMaxMedium = 720.0;
@@ -24,6 +29,18 @@ abstract final class Breakpoints {
 
   /// Indique si la largeur d'écran permet d'afficher une DataTable moderne (hors mobile compact).
   static bool useDataTable(double width) => width >= dataTableMin;
+
+  static DeviceSizeClass deviceClassOf(double width) =>
+      DeviceStyleGuide.classify(width);
+
+  static double horizontalPaddingForWidth(double width) =>
+      DeviceStyleGuide.forWidth(width).horizontalPadding;
+
+  static double gridGutterForWidth(double width) =>
+      DeviceStyleGuide.forWidth(width).gridGutter;
+
+  static double formWidthForWidth(double width) =>
+      DeviceStyleGuide.forWidth(width).formMaxWidth;
 
   static ScreenType screenTypeOf(double width) {
     if (width <= compactMax) return ScreenType.compact;

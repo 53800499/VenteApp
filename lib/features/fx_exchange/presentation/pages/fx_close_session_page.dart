@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../bloc/fx_exchange_bloc.dart';
 
 class FxCloseSessionPage extends StatefulWidget {
@@ -65,8 +66,11 @@ class _FxCloseSessionPageState extends State<FxCloseSessionPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Comptage session FX')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+      body: AppPageContainer.form(
+        maxWidth: 680,
+        padding: EdgeInsets.zero,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           const Text(
             'Étape 1/2 — Comptez chaque caisse et saisissez le montant physique. '
@@ -127,6 +131,7 @@ class _FxCloseSessionPageState extends State<FxCloseSessionPage> {
             child: const Text('Soumettre le comptage'),
           ),
         ],
+        ),
       ),
     );
   }

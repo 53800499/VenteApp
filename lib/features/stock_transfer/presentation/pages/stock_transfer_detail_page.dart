@@ -11,6 +11,7 @@ import '../../../../core/sync/sync_snapshot.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/enums/permission.dart';
 import '../../../../shared/guards/permission_guard.dart';
+import '../../../../shared/components/action_feedback.dart';
 import '../../../../shared/components/skeleton_loaders.dart';
 import '../../../../shared/components/app_header_actions.dart';
 import '../../domain/entities/stock_transfer.dart';
@@ -130,10 +131,7 @@ class _StockTransferDetailPageState extends State<StockTransferDetailPage> {
               curr.successMessage != prev.successMessage),
       listener: (context, state) async {
         if (state.successMessage != null && context.mounted) {
-          final message = state.successMessage!;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(message)),
-          );
+          ActionFeedback.showSuccessToast(context, state.successMessage!);
         }
         if (!_actionPending) return;
         if (state.status == StockTransferBlocStatus.failure) {
@@ -178,8 +176,9 @@ class _StockTransferDetailPageState extends State<StockTransferDetailPage> {
           if (context.mounted && state.successMessage == null) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
               if (!context.mounted) return;
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Transfert mis à jour')),
+              ActionFeedback.showSuccessToast(
+                context,
+                'Transfert mis à jour',
               );
             });
           }
@@ -992,9 +991,7 @@ class _StockTransferDetailPageState extends State<StockTransferDetailPage> {
       );
       await StockTransferQrSharer.share(payload);
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('QR partagé')),
-      );
+      ActionFeedback.showSuccessToast(context, 'QR partagé');
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(

@@ -14,6 +14,7 @@ import '../core/network/online_session_policy.dart';
 import 'pages/app_bootstrap_page.dart';
 import 'router/app_router.dart';
 import 'theme/app_theme.dart';
+import '../core/theme/theme_mode_controller.dart';
 import '../core/theme/ui_scale_controller.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/auth/presentation/pages/lock_screen_page.dart';
@@ -34,7 +35,16 @@ class _ArikeAppState extends State<ArikeApp> with WidgetsBindingObserver {
   StreamSubscription<AuthState>? _authSub;
   final _navigatorKey = GlobalKey<NavigatorState>();
 
-  bool _isLockOverlayOpen = false;
+  Route<void>? _lockOverlayRoute;
+  bool _hasActiveAuthenticatedSession = false;
+
+  void _dismissLockOverlay() {
+    final route = _lockOverlayRoute;
+    _lockOverlayRoute = null;
+    if (route != null && route.isActive) {
+      _navigatorKey.currentState?.removeRoute(route);
+    }
+  }
 
   @override
 
@@ -45,32 +55,35 @@ class _ArikeAppState extends State<ArikeApp> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
 
     _authBloc = sl<AppSessionBloc>();
+    _hasActiveAuthenticatedSession = _authBloc.state is AuthAuthenticated;
 
     _cloudSession = sl<CloudSessionController>()..start();
     _authSub = _authBloc.stream.listen((state) {
       if (state is AuthAuthenticated) {
+        _hasActiveAuthenticatedSession = true;
         unawaited(_cloudSession.refresh());
-        if (_isLockOverlayOpen) {
-          _isLockOverlayOpen = false;
-          if (_navigatorKey.currentState?.canPop() ?? false) {
-            _navigatorKey.currentState?.pop();
-          }
-        }
-      }
-      if (state is AuthLocked) {
-        if (!_isLockOverlayOpen) {
-          _isLockOverlayOpen = true;
-          _navigatorKey.currentState
-              ?.push(
-            MaterialPageRoute(
-              settings: const RouteSettings(name: '/lock-overlay'),
-              builder: (_) => const LockScreenPage(),
+        _dismissLockOverlay();
+      } else if (state is AuthLocked) {
+        if (_hasActiveAuthenticatedSession &&
+            !state.canGoBack &&
+            _lockOverlayRoute == null) {
+          final route = MaterialPageRoute<void>(
+            settings: const RouteSettings(name: '/lock-overlay'),
+            builder: (_) => const PopScope(
+              canPop: false,
+              child: LockScreenPage(),
             ),
-          )
-              .then((_) {
-            _isLockOverlayOpen = false;
+          );
+          _lockOverlayRoute = route;
+          _navigatorKey.currentState?.push(route).then((_) {
+            if (identical(_lockOverlayRoute, route)) {
+              _lockOverlayRoute = null;
+            }
           });
         }
+      } else {
+        _hasActiveAuthenticatedSession = false;
+        _dismissLockOverlay();
       }
     });
 
@@ -171,12 +184,14 @@ class _ArikeAppState extends State<ArikeApp> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     ensureUiScaleDependencies();
+    ensureThemeModeDependencies();
     final uiScaleController = sl<UiScaleController>();
+    final themeModeController = sl<ThemeModeController>();
 
     return BlocProvider.value(
       value: _authBloc,
       child: ListenableBuilder(
-        listenable: uiScaleController,
+        listenable: Listenable.merge([uiScaleController, themeModeController]),
         builder: (context, _) {
           return Shortcuts(
             shortcuts: <ShortcutActivator, Intent>{
@@ -226,6 +241,8 @@ class _ArikeAppState extends State<ArikeApp> with WidgetsBindingObserver {
                 title: 'ARIKE',
                 debugShowCheckedModeBanner: false,
                 theme: AppTheme.light,
+                darkTheme: AppTheme.dark,
+                themeMode: themeModeController.themeMode,
                 home: const AppBootstrapPage(),
                 routes: AppRouter.routes(),
                 onGenerateRoute: AppRouter.onGenerateRoute,

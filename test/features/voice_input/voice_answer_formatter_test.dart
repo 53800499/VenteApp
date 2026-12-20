@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/features/voice_input/domain/entities/voice_draft.dart';
-import 'package:venteapp/features/voice_input/domain/services/voice_answer_formatter.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/features/voice_input/domain/entities/voice_draft.dart';
+import 'package:ARIKE/features/voice_input/domain/services/voice_answer_formatter.dart';
 
 void main() {
   test('format stock avec quantité', () {

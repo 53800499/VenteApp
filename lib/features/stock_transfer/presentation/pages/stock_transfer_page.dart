@@ -277,11 +277,16 @@ class _StockTransferViewState extends State<_StockTransferView>
   Future<void> _openQrScan(BuildContext context) async {
     ensureStockTransferDependencies();
     final bloc = context.read<StockTransferBloc>();
+    final receivable = <StockTransfer>[
+      ...bloc.state.inTransit,
+      ...bloc.state.incoming,
+    ].where((t) => StockTransferStatus.canReceive(t.status)).toList();
     final intent = await Navigator.of(context).push<StockTransferQrReceiveIntent>(
       MaterialPageRoute(
         builder: (_) => StockTransferQrScanPage(
           repository: sl<StockTransferRepository>(),
           shopId: bloc.shopId,
+          receivableTransfers: receivable,
         ),
       ),
     );

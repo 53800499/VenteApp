@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/licensing/domain/module_access_guard.dart';
-import 'package:venteapp/features/subscription/domain/entities/subscription_details.dart';
-import 'package:venteapp/features/subscription/domain/services/subscription_controller.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/licensing/domain/module_access_guard.dart';
+import 'package:ARIKE/features/subscription/domain/entities/subscription_details.dart';
+import 'package:ARIKE/features/subscription/domain/services/subscription_controller.dart';
 
 void main() {
   group('SALES_ORDERS in Free Plan Tests', () {

@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/errors/exception_mapper.dart';
+import '../../../../shared/components/action_feedback.dart';
 import '../../data/utils/stock_transfer_qr_payload.dart';
 import '../services/stock_transfer_qr_sharer.dart';
 
@@ -92,6 +94,20 @@ class _StockTransferQrDialogState extends State<StockTransferQrDialog> {
         TextButton(
           onPressed: _sharing ? null : () => Navigator.pop(context),
           child: const Text('Fermer'),
+        ),
+        OutlinedButton.icon(
+          onPressed: _sharing
+              ? null
+              : () async {
+                  await Clipboard.setData(ClipboardData(text: encoded));
+                  if (!context.mounted) return;
+                  ActionFeedback.showSuccessToast(
+                    context,
+                    'Code QR copié — vous pouvez le coller sur PC ou WhatsApp.',
+                  );
+                },
+          icon: const Icon(Icons.copy_outlined, size: 18),
+          label: const Text('Copier le code'),
         ),
         FilledButton.icon(
           onPressed: _sharing ? null : _share,

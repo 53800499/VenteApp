@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/utils/benin_day_range.dart';
-import 'package:venteapp/features/sales/domain/services/receipt_number_service.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/utils/benin_day_range.dart';
+import 'package:ARIKE/features/sales/domain/services/receipt_number_service.dart';
 
 void main() {
   group('ReceiptNumberService', () {

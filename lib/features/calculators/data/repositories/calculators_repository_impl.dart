@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'package:drift/drift.dart' as drift;
 import '../../../../../core/database/app_database.dart' as db;
-import '../../../../../core/errors/failures.dart';
 import '../../../../../core/network/remote_api_guard.dart';
 import '../../../../../core/sync/local_write_sync_recorder.dart';
 import '../../../../../core/sync/sync_constants.dart';

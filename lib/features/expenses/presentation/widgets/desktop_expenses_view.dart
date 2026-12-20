@@ -12,6 +12,7 @@ import '../../../../shared/components/empty_list_placeholder.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
 import '../../../help/presentation/widgets/module_help_button.dart';
 import '../../domain/entities/expense_entities.dart';
+import '../../domain/services/expense_filter.dart';
 import '../bloc/expenses_bloc.dart';
 
 /// Vue Desktop ERP moderne pour le module Dépenses & Charges d'Exploitation.
@@ -35,7 +36,7 @@ class DesktopExpensesView extends StatefulWidget {
   final Future<void> Function() onRefresh;
   final VoidCallback onOpenForm;
   final VoidCallback onOpenCategories;
-  final VoidCallback onExportPdf;
+  final ValueChanged<List<Expense>> onExportPdf;
   final ValueChanged<Expense> onOpenDetail;
 
   @override
@@ -78,68 +79,19 @@ class _DesktopExpensesViewState extends State<DesktopExpensesView> {
     });
   }
 
-  bool get _hasActiveFilters =>
-      _searchController.text.trim().isNotEmpty ||
-      _selectedCategoryId != null ||
-      _selectedPaymentMethod != null ||
-      _selectedStatus != null;
+  ExpenseFilterCriteria get _criteria => ExpenseFilterCriteria(
+        query: _searchController.text,
+        categoryId: _selectedCategoryId,
+        paymentMethod: _selectedPaymentMethod,
+        status: _selectedStatus,
+        sortColumn: _sortColumn,
+        sortAscending: _sortAscending,
+      );
 
-  List<Expense> get _filteredExpenses {
-    var list = widget.state.expenses;
+  bool get _hasActiveFilters => _criteria.hasActiveFilters;
 
-    final query = _searchController.text.trim().toLowerCase();
-    if (query.isNotEmpty) {
-      list = list.where((e) {
-        final titleMatch = e.title.toLowerCase().contains(query);
-        final supplierMatch =
-            e.supplier?.toLowerCase().contains(query) ?? false;
-        final invoiceMatch =
-            e.invoiceNumber?.toLowerCase().contains(query) ?? false;
-        final descMatch = e.description?.toLowerCase().contains(query) ?? false;
-        final catMatch = e.categoryName?.toLowerCase().contains(query) ?? false;
-        return titleMatch ||
-            supplierMatch ||
-            invoiceMatch ||
-            descMatch ||
-            catMatch;
-      }).toList();
-    }
-
-    if (_selectedCategoryId != null) {
-      list = list.where((e) => e.categoryId == _selectedCategoryId).toList();
-    }
-
-    if (_selectedPaymentMethod != null) {
-      list =
-          list.where((e) => e.paymentMethod == _selectedPaymentMethod).toList();
-    }
-
-    if (_selectedStatus != null) {
-      list = list.where((e) => e.status == _selectedStatus).toList();
-    }
-
-    // Tri
-    list = List<Expense>.from(list);
-    list.sort((a, b) {
-      int cmp = 0;
-      switch (_sortColumn) {
-        case 0:
-          cmp = a.expenseDate.compareTo(b.expenseDate);
-          break;
-        case 1:
-          cmp = a.title.toLowerCase().compareTo(b.title.toLowerCase());
-          break;
-        case 2:
-          cmp = a.amount.compareTo(b.amount);
-          break;
-        default:
-          cmp = a.expenseDate.compareTo(b.expenseDate);
-      }
-      return _sortAscending ? cmp : -cmp;
-    });
-
-    return list;
-  }
+  List<Expense> get _filteredExpenses =>
+      applyExpenseFilterAndSort(widget.state.expenses, _criteria);
 
   @override
   Widget build(BuildContext context) {
@@ -305,19 +257,19 @@ class _DesktopExpensesViewState extends State<DesktopExpensesView> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Row(
+                  Wrap(
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: AppSpacing.sm,
+                    runSpacing: 4,
                     children: [
-                      Flexible(
-                        child: Text(
-                          'Dépenses & Charges d\'Exploitation',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            letterSpacing: -0.2,
-                          ),
-                          overflow: TextOverflow.ellipsis,
+                      Text(
+                        'Dépenses & Charges d\'Exploitation',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.2,
                         ),
+                        overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(width: AppSpacing.sm),
                       Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
@@ -378,7 +330,7 @@ class _DesktopExpensesViewState extends State<DesktopExpensesView> {
             ),
             const SizedBox(width: AppSpacing.xs),
             FilledButton.tonalIcon(
-              onPressed: widget.onExportPdf,
+              onPressed: () => widget.onExportPdf(_filteredExpenses),
               icon: const Icon(Icons.picture_as_pdf_outlined, size: 16),
               label: const Text('Export PDF'),
               style: FilledButton.styleFrom(
@@ -742,14 +694,20 @@ class _DesktopExpensesViewState extends State<DesktopExpensesView> {
 
           return Row(
             children: [
-              searchField,
+              Expanded(
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    searchField,
+                    categoryDropdown,
+                    paymentDropdown,
+                    statusDropdown,
+                  ],
+                ),
+              ),
               const SizedBox(width: AppSpacing.sm),
-              categoryDropdown,
-              const SizedBox(width: AppSpacing.sm),
-              paymentDropdown,
-              const SizedBox(width: AppSpacing.sm),
-              statusDropdown,
-              const Spacer(),
               summaryLabel,
             ],
           );
@@ -1109,12 +1067,16 @@ class _DesktopExpensesViewState extends State<DesktopExpensesView> {
         children: [
           Icon(icon, size: 11, color: color),
           const SizedBox(width: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 10,
-              fontWeight: FontWeight.bold,
-              color: color,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.bold,
+                color: color,
+              ),
             ),
           ),
         ],

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 
 import '../../../../app/di/injection_container.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../domain/entities/fx_exchange_entities.dart';
 import '../../domain/services/fx_calculation_service.dart';
 import '../../domain/usecases/fx_exchange_usecases.dart';
@@ -103,8 +103,11 @@ class _FxRatesHistoryPageState extends State<FxRatesHistoryPage> {
                   .where((r) => r.quoteCurrency == _filterCurrency)
                   .toList();
 
-          return ListView(
-            padding: const EdgeInsets.all(AppSpacing.md),
+          return AppPageContainer(
+            maxWidth: 820,
+            padding: EdgeInsets.zero,
+            child: ListView(
+              padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               Text(
                 'Filtrer par devise',
@@ -224,6 +227,7 @@ class _FxRatesHistoryPageState extends State<FxRatesHistoryPage> {
                   );
                 }),
             ],
+            ),
           );
         },
       ),

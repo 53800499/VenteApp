@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_tokens.dart';
@@ -418,12 +419,16 @@ class DesktopCustomerListView extends StatelessWidget {
       );
     }
 
+    final currentSort = state.filters.sort;
     final columns = [
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Client / Contact',
         icon: Icons.person_outline_rounded,
         flex: 3,
         minWidth: 190,
+        isSorted: currentSort == CustomerSort.name,
+        sortAscending: true,
+        onSort: () => onSortSelected(CustomerSort.name),
       ),
       const AppTableColumn(
         label: 'Téléphone',
@@ -442,22 +447,28 @@ class DesktopCustomerListView extends StatelessWidget {
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Solde Dû (Créance)',
         icon: Icons.account_balance_wallet_outlined,
         width: 150,
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
+        isSorted: currentSort == CustomerSort.debt,
+        sortAscending: false,
+        onSort: () => onSortSelected(CustomerSort.debt),
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Dernière Activité',
         icon: Icons.schedule_rounded,
         width: 130,
         alignment: Alignment.center,
+        isSorted: currentSort == CustomerSort.lastActivity,
+        sortAscending: false,
+        onSort: () => onSortSelected(CustomerSort.lastActivity),
       ),
       const AppTableColumn(
         label: 'Action',
-        width: 80,
+        width: 112,
         alignment: Alignment.center,
       ),
     ];
@@ -613,11 +624,29 @@ class DesktopCustomerListView extends StatelessWidget {
           ),
 
           // 7. Action
-          IconButton(
-            onPressed: () => onCustomerTap(customer.id),
-            tooltip: 'Fiche client & Crédits',
-            icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-            visualDensity: VisualDensity.compact,
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              if (customer.phone?.trim().isNotEmpty == true)
+                IconButton(
+                  onPressed: () => launchUrl(
+                    Uri(
+                      scheme: 'tel',
+                      path: customer.phone!.replaceAll(RegExp(r'\s+'), ''),
+                    ),
+                  ),
+                  tooltip: 'Appeler ${customer.phone}',
+                  icon: const Icon(Icons.call_outlined, size: 17),
+                  visualDensity: VisualDensity.compact,
+                ),
+              IconButton(
+                onPressed: () => onCustomerTap(customer.id),
+                tooltip: 'Fiche client & Crédits',
+                icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                visualDensity: VisualDensity.compact,
+              ),
+            ],
           ),
         ],
       );

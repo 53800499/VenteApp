@@ -6,6 +6,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../shared/components/action_feedback.dart';
 import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/enums/permission.dart';
 import '../../../../shared/enums/user_role.dart';
@@ -169,11 +170,9 @@ class _CashSessionDetailPageState extends State<CashSessionDetailPage> {
         ),
       );
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Clôture de caisse validée avec succès.'),
-          backgroundColor: Colors.green,
-        ),
+      ActionFeedback.showSuccessToast(
+        context,
+        'Clôture de caisse validée avec succès.',
       );
       await _load();
     } catch (e) {

@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/errors/failures.dart';
-import 'package:venteapp/features/debts/domain/entities/debt_entities.dart';
-import 'package:venteapp/features/debts/domain/services/debt_validation_service.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/errors/failures.dart';
+import 'package:ARIKE/features/debts/domain/entities/debt_entities.dart';
+import 'package:ARIKE/features/debts/domain/services/debt_validation_service.dart';
 
 void main() {
   const service = DebtValidationService();

@@ -84,6 +84,10 @@ class _OfflineModeBannerState extends State<OfflineModeBanner> {
   ///   retour à l'état synchronisé) et n'est jamais masqué automatiquement.
   void _handleSyncedVisibility(CloudLinkStatus status) {
     final isSynced = status == CloudLinkStatus.connected;
+    if (isSynced) {
+      // Réarme le masquage manuel pour qu'une future coupure réseau réapparaisse.
+      _dismissedMessage = null;
+    }
     if (isSynced && widget.showWhenSynced) {
       if (!_syncedDismissed && _syncedHideTimer == null) {
         _syncedHideTimer = Timer(_syncedAutoHideDelay, () {

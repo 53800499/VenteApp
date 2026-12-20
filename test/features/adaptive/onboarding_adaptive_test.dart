@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/features/auth/presentation/pages/auth_entry_page.dart';
-import 'package:venteapp/features/onboarding/data/onboarding_slides.dart';
-import 'package:venteapp/features/onboarding/presentation/widgets/onboarding_desktop_view.dart';
+import 'package:ARIKE/features/auth/presentation/pages/auth_entry_page.dart';
+import 'package:ARIKE/features/onboarding/data/onboarding_slides.dart';
+import 'package:ARIKE/features/onboarding/presentation/widgets/onboarding_desktop_view.dart';
 
 void main() {
   group('AuthEntryPage Adaptive Layout Tests', () {

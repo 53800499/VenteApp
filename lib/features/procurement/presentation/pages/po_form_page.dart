@@ -345,47 +345,57 @@ class _PoFormPageState extends State<PoFormPage> {
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: AppSpacing.xs),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    product.name as String,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .titleSmall
-                                        ?.copyWith(fontWeight: FontWeight.w600),
-                                  ),
-                                  Text(
-                                    '${item['quantityOrdered']} u · achat ${formatFcfa(item['unitCost'])}/u',
-                                    style: Theme.of(context).textTheme.bodySmall,
-                                  ),
-                                ],
+                      child: InkWell(
+                        onTap: () => _showAddItemDialog(editIndex: idx),
+                        borderRadius: BorderRadius.circular(AppRadius.md),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      product.name as String,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall
+                                          ?.copyWith(fontWeight: FontWeight.w600),
+                                    ),
+                                    Text(
+                                      '${item['quantityOrdered']} u · achat ${formatFcfa(item['unitCost'])}/u',
+                                      style: Theme.of(context).textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            Text(
-                              formatFcfa(item['subtotal'] as int),
-                              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                                    fontWeight: FontWeight.w700,
-                                    color: Theme.of(context).colorScheme.primary,
-                                  ),
-                            ),
-                            IconButton(
-                              icon: Icon(Icons.delete_outline,
-                                  color: Theme.of(context).colorScheme.error,
-                                  size: 20),
-                              onPressed: () => _confirmRemoveItem(
-                                context,
-                                index: idx,
-                                productName: product.name as String,
+                              Text(
+                                formatFcfa(item['subtotal'] as int),
+                                style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: Theme.of(context).colorScheme.primary,
+                                    ),
                               ),
-                            ),
-                          ],
+                              IconButton(
+                                tooltip: 'Modifier quantité / prix',
+                                icon: const Icon(Icons.edit_outlined, size: 20),
+                                onPressed: () => _showAddItemDialog(editIndex: idx),
+                              ),
+                              IconButton(
+                                tooltip: 'Retirer',
+                                icon: Icon(Icons.delete_outline,
+                                    color: Theme.of(context).colorScheme.error,
+                                    size: 20),
+                                onPressed: () => _confirmRemoveItem(
+                                  context,
+                                  index: idx,
+                                  productName: product.name as String,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -504,16 +514,80 @@ class _PoFormPageState extends State<PoFormPage> {
     );
   }
 
-  void _showAddItemDialog() {
-    dynamic selectedProduct;
-    final qtyController = TextEditingController(text: '1');
-    final costController = TextEditingController();
+  void _showAddItemDialog({int? editIndex}) {
+    final isEdit = editIndex != null;
+    final initialItem = isEdit ? _selectedItems[editIndex] : null;
+    dynamic selectedProduct = initialItem?['product'];
+    final qtyController = TextEditingController(
+      text: isEdit ? '${initialItem!['quantityOrdered']}' : '1',
+    );
+    final costController = TextEditingController(
+      text: isEdit ? '${initialItem!['unitCost']}' : '',
+    );
+    String? feedbackMessage;
+
+    void applyLine(
+      BuildContext diagContext,
+      StateSetter setStateDialog, {
+      required bool closeAfter,
+    }) {
+      if (selectedProduct == null) {
+        setStateDialog(() => feedbackMessage = 'Sélectionnez un produit.');
+        return;
+      }
+      final qty = int.tryParse(qtyController.text.trim()) ?? 0;
+      if (qty <= 0) {
+        setStateDialog(() => feedbackMessage = 'La quantité doit être > 0.');
+        return;
+      }
+      final cost = int.tryParse(costController.text.trim()) ?? 0;
+      final addedName = selectedProduct.name as String;
+      final lineMap = <String, dynamic>{
+        'product': selectedProduct,
+        'productId': selectedProduct.id,
+        'quantityOrdered': qty,
+        'unitCost': cost,
+        'subtotal': qty * cost,
+      };
+      setState(() {
+        if (isEdit) {
+          _selectedItems[editIndex] = lineMap;
+        } else {
+          final existingIndex = _selectedItems
+              .indexWhere((it) => it['productId'] == selectedProduct.id);
+          if (existingIndex >= 0) {
+            final currentQty =
+                _selectedItems[existingIndex]['quantityOrdered'] as int;
+            final newQty = currentQty + qty;
+            _selectedItems[existingIndex] = {
+              'product': selectedProduct,
+              'productId': selectedProduct.id,
+              'quantityOrdered': newQty,
+              'unitCost': cost,
+              'subtotal': newQty * cost,
+            };
+          } else {
+            _selectedItems.add(lineMap);
+          }
+        }
+      });
+      if (closeAfter) {
+        Navigator.pop(diagContext);
+      } else {
+        setStateDialog(() {
+          selectedProduct = null;
+          qtyController.text = '1';
+          costController.clear();
+          feedbackMessage = '« $addedName » (×$qty) ajouté à la commande.';
+        });
+      }
+    }
 
     showDialog(
       context: context,
       builder: (diagContext) => StatefulBuilder(
         builder: (context, setStateDialog) => AlertDialog(
-          title: const Text('Ajouter un article'),
+          title: Text(isEdit ? 'Modifier l\'article' : 'Ajouter un article'),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
@@ -531,7 +605,10 @@ class _PoFormPageState extends State<PoFormPage> {
                     filterPredicate: (p, q) =>
                         (p.name as String).toLowerCase().contains(q.toLowerCase()),
                     onChanged: (val) async {
-                      setStateDialog(() => selectedProduct = val);
+                      setStateDialog(() {
+                        selectedProduct = val;
+                        feedbackMessage = null;
+                      });
                       if (val != null) {
                         final shopId = context.read<ProcurementBloc>().shopId;
                         final lotDs = InventoryLotLocalDatasource(
@@ -567,6 +644,16 @@ class _PoFormPageState extends State<PoFormPage> {
                     ),
                     keyboardType: TextInputType.number,
                   ),
+                  if (feedbackMessage != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      feedbackMessage!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -574,31 +661,28 @@ class _PoFormPageState extends State<PoFormPage> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(diagContext),
-              child: const Text('Annuler'),
+              child: const Text('Fermer'),
             ),
+            if (!isEdit)
+              OutlinedButton(
+                onPressed: () => applyLine(
+                  diagContext,
+                  setStateDialog,
+                  closeAfter: false,
+                ),
+                child: const Text('Ajouter et continuer'),
+              ),
             FilledButton(
               style: FilledButton.styleFrom(
                 minimumSize: const Size(0, 40),
                 padding: const EdgeInsets.symmetric(horizontal: 16),
               ),
-              onPressed: () {
-                if (selectedProduct == null) return;
-                final qty = int.tryParse(qtyController.text) ?? 1;
-                final cost = int.tryParse(costController.text) ?? 0;
-
-                setState(() {
-                  _selectedItems.add({
-                    'product': selectedProduct,
-                    'productId': selectedProduct.id,
-                    'quantityOrdered': qty,
-                    'unitCost': cost,
-                    'subtotal': qty * cost,
-                  });
-                });
-
-                Navigator.pop(diagContext);
-              },
-              child: const Text('Ajouter'),
+              onPressed: () => applyLine(
+                diagContext,
+                setStateDialog,
+                closeAfter: true,
+              ),
+              child: Text(isEdit ? 'Enregistrer' : 'Ajouter'),
             ),
           ],
         ),
@@ -624,6 +708,13 @@ class _PoFormPageState extends State<PoFormPage> {
 
   Future<void> _submitForm() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_selectedSupplierId == null) {
+      ProcurementFeedback.showErrorMessage(
+        context,
+        'Veuillez sélectionner un fournisseur.',
+      );
+      return;
+    }
     if (_selectedItems.isEmpty) {
       ProcurementFeedback.showErrorMessage(
         context,

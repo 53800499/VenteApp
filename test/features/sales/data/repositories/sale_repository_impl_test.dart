@@ -1,16 +1,16 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
+﻿import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/database/app_database.dart';
-import 'package:venteapp/core/network/api_client.dart';
-import 'package:venteapp/core/network/network_info.dart';
-import 'package:venteapp/core/network/remote_api_guard.dart';
-import 'package:venteapp/core/storage/auth_credentials_storage.dart';
-import 'package:venteapp/core/utils/time.dart';
-import 'package:venteapp/features/sales/data/datasources/local/sales_local_datasource.dart';
-import 'package:venteapp/features/sales/data/datasources/remote/sales_remote_datasource.dart';
-import 'package:venteapp/features/sales/data/repositories/sale_repository_impl.dart';
-import 'package:venteapp/features/sales/domain/entities/sale_entities.dart';
-import 'package:venteapp/features/cash_sessions/data/datasources/local/cash_sessions_local_datasource.dart';
+import 'package:ARIKE/core/database/app_database.dart';
+import 'package:ARIKE/core/network/api_client.dart';
+import 'package:ARIKE/core/network/network_info.dart';
+import 'package:ARIKE/core/network/remote_api_guard.dart';
+import 'package:ARIKE/core/storage/auth_credentials_storage.dart';
+import 'package:ARIKE/core/utils/time.dart';
+import 'package:ARIKE/features/sales/data/datasources/local/sales_local_datasource.dart';
+import 'package:ARIKE/features/sales/data/datasources/remote/sales_remote_datasource.dart';
+import 'package:ARIKE/features/sales/data/repositories/sale_repository_impl.dart';
+import 'package:ARIKE/features/sales/domain/entities/sale_entities.dart';
+import 'package:ARIKE/features/cash_sessions/data/datasources/local/cash_sessions_local_datasource.dart';
 
 import '../../../../support/auth_test_helpers.dart';
 

@@ -6,20 +6,27 @@ import 'app_colors.dart';
 import 'app_tokens.dart';
 
 class AppTheme {
-  static ThemeData get light {
+  static ThemeData get light => _buildTheme(Brightness.light);
+
+  static ThemeData get dark => _buildTheme(Brightness.dark);
+
+  static ThemeData _buildTheme(Brightness brightness) {
+    final isDark = brightness == Brightness.dark;
     final colorScheme = ColorScheme.fromSeed(
       seedColor: AppColors.seed,
-      brightness: Brightness.light,
+      brightness: brightness,
       secondary: AppColors.secondary,
-      surface: AppColors.surface,
+      surface: isDark ? null : AppColors.surface,
     );
 
-    final textTheme = _buildTextTheme(colorScheme);
+    final textTheme = _buildTextTheme(colorScheme, isDark: isDark);
+    final cardBackground = isDark ? colorScheme.surfaceContainer : AppColors.surfaceCard;
+    final inputFill = isDark ? colorScheme.surfaceContainerHigh : AppColors.surfaceCard;
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: AppColors.surface,
+      scaffoldBackgroundColor: isDark ? colorScheme.surface : AppColors.surface,
       textTheme: textTheme,
       appBarTheme: AppBarTheme(
         centerTitle: false,
@@ -27,13 +34,13 @@ class AppTheme {
         scrolledUnderElevation: 0,
         backgroundColor: Colors.transparent,
         foregroundColor: colorScheme.onSurface,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
+        systemOverlayStyle: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
         ),
       ),
       cardTheme: CardThemeData(
-        color: AppColors.surfaceCard,
+        color: cardBackground,
         elevation: 0,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.md),
@@ -76,7 +83,7 @@ class AppTheme {
       navigationBarTheme: NavigationBarThemeData(
         height: AppSizes.listTileMinHeight,
         elevation: 0,
-        backgroundColor: AppColors.surfaceCard,
+        backgroundColor: cardBackground,
         indicatorColor: colorScheme.primaryContainer,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
@@ -87,7 +94,7 @@ class AppTheme {
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.surfaceCard,
+        fillColor: inputFill,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
           vertical: AppSpacing.md,
@@ -110,7 +117,7 @@ class AppTheme {
           borderSide: BorderSide(color: colorScheme.error),
         ),
         labelStyle: textTheme.bodyMedium?.copyWith(
-          color: AppColors.onSurfaceMuted,
+          color: colorScheme.onSurfaceVariant,
         ),
       ),
       snackBarTheme: SnackBarThemeData(
@@ -137,7 +144,7 @@ class AppTheme {
     );
   }
 
-  static TextTheme _buildTextTheme(ColorScheme colorScheme) {
+  static TextTheme _buildTextTheme(ColorScheme colorScheme, {bool isDark = false}) {
     final base = GoogleFonts.plusJakartaSansTextTheme();
     return base.copyWith(
       displaySmall: base.displaySmall?.copyWith(
@@ -159,7 +166,9 @@ class AppTheme {
       ),
       bodyLarge: base.bodyLarge?.copyWith(color: colorScheme.onSurface),
       bodyMedium: base.bodyMedium?.copyWith(color: colorScheme.onSurface),
-      bodySmall: base.bodySmall?.copyWith(color: AppColors.onSurfaceMuted),
+      bodySmall: base.bodySmall?.copyWith(
+        color: isDark ? colorScheme.onSurfaceVariant : AppColors.onSurfaceMuted,
+      ),
       labelLarge: base.labelLarge?.copyWith(fontWeight: FontWeight.w600),
     );
   }

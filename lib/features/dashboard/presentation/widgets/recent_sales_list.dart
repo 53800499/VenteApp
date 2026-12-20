@@ -6,9 +6,14 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../domain/entities/dashboard_entities.dart';
 
 class RecentSalesList extends StatelessWidget {
-  const RecentSalesList({super.key, required this.sales});
+  const RecentSalesList({
+    super.key,
+    required this.sales,
+    this.onSaleTap,
+  });
 
   final List<DashboardRecentSale> sales;
+  final ValueChanged<DashboardRecentSale>? onSaleTap;
 
   @override
   Widget build(BuildContext context) {
@@ -87,6 +92,7 @@ class RecentSalesList extends StatelessWidget {
             return Column(
               children: [
                 ListTile(
+                  onTap: onSaleTap == null ? null : () => onSaleTap!(sale),
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.md,
                   ),
@@ -117,10 +123,12 @@ class RecentSalesList extends StatelessWidget {
                       _formatTime(sale.createdAt),
                     ].join(' · '),
                   ),
-                  trailing: Icon(
-                    Icons.chevron_right,
-                    color: Theme.of(context).colorScheme.outline,
-                  ),
+                  trailing: onSaleTap != null
+                      ? Icon(
+                          Icons.chevron_right,
+                          color: Theme.of(context).colorScheme.outline,
+                        )
+                      : null,
                 ),
                 if (!isLast) const Divider(height: 1, indent: 72),
               ],

@@ -488,36 +488,58 @@ class DesktopProductListView extends StatelessWidget {
       );
     }
 
+    final sort = state.filters.sort;
     final columns = [
       const AppTableColumn(
         label: 'Réf. / SKU',
         icon: Icons.qr_code_rounded,
         width: 120,
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Désignation Produit',
         icon: Icons.inventory_2_outlined,
         flex: 3,
         minWidth: 200,
+        isSorted: sort == ProductSort.nameAsc || sort == ProductSort.nameDesc,
+        sortAscending: sort == ProductSort.nameAsc,
+        onSort: () => onSortSelected(
+          sort == ProductSort.nameAsc
+              ? ProductSort.nameDesc
+              : ProductSort.nameAsc,
+        ),
       ),
       const AppTableColumn(
         label: 'Catégorie',
         icon: Icons.category_outlined,
         width: 150,
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Prix Unitaire',
         icon: Icons.monetization_on_outlined,
         width: 140,
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
+        isSorted: sort == ProductSort.priceAsc || sort == ProductSort.priceDesc,
+        sortAscending: sort == ProductSort.priceAsc,
+        onSort: () => onSortSelected(
+          sort == ProductSort.priceDesc
+              ? ProductSort.priceAsc
+              : ProductSort.priceDesc,
+        ),
       ),
-      const AppTableColumn(
+      AppTableColumn(
         label: 'Stock Dispo',
         icon: Icons.warehouse_rounded,
         width: 130,
         alignment: Alignment.centerRight,
         textAlign: TextAlign.right,
+        isSorted: sort == ProductSort.stockAsc || sort == ProductSort.stockDesc,
+        sortAscending: sort == ProductSort.stockAsc,
+        onSort: () => onSortSelected(
+          sort == ProductSort.stockAsc
+              ? ProductSort.stockDesc
+              : ProductSort.stockAsc,
+        ),
       ),
       const AppTableColumn(
         label: 'Seuil Min',

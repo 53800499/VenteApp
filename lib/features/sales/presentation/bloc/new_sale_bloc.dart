@@ -130,6 +130,7 @@ class NewSaleBloc extends Bloc<NewSaleEvent, NewSaleState> {
                 (p) => SaleProductOption(
                   id: p.id,
                   name: p.name,
+                  sku: p.sku,
                   priceSell: p.priceSell,
                   priceSemiWholesale: p.priceSemiWholesale,
                   priceWholesale: p.priceWholesale,

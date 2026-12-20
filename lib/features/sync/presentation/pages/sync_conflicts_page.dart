@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../../../../app/di/injection_container.dart';
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../app/theme/device_style_guide.dart';
 import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/sync/sync_conflict_service.dart';
 import '../../../../core/sync/sync_service.dart';
 import '../../../../shared/components/action_feedback.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/components/empty_list_placeholder.dart';
 import '../../../../shared/components/skeleton_loaders.dart';
 import '../../../../shared/components/app_header_actions.dart';
@@ -70,12 +72,41 @@ class _SyncConflictsPageState extends State<SyncConflictsPage> {
             AppHeaderActions(),
           ],
         ),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(AppSpacing.lg),
-            child: Text(
-              'Seul le patron peut résoudre les conflits de synchronisation.',
-              textAlign: TextAlign.center,
+        body: AppPageContainer.readable(
+          child: Center(
+            child: Padding(
+              padding: EdgeInsets.all(context.deviceStyle.horizontalPadding),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.admin_panel_settings_outlined,
+                        size: 40,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
+                      Text(
+                        'Résolution réservée au propriétaire',
+                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      const Text(
+                        'Seul le propriétaire peut arbitrer les conflits entre '
+                        'cet appareil et le serveur. Contactez le gérant pour '
+                        'ouvrir Paramètres > Conflits de synchronisation et '
+                        'débloquer la synchronisation.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -119,27 +150,29 @@ class _SyncConflictsPageState extends State<SyncConflictsPage> {
       );
     }
 
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
-        children: [
-          Card(
-            color: Theme.of(context).colorScheme.primaryContainer.withValues(
-                  alpha: 0.35,
+    return AppPageContainer.readable(
+      child: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: EdgeInsets.all(context.deviceStyle.horizontalPadding),
+          children: [
+            Card(
+              color: Theme.of(context).colorScheme.primaryContainer.withValues(
+                    alpha: 0.35,
+                  ),
+              child: const Padding(
+                padding: EdgeInsets.all(AppSpacing.md),
+                child: Text(
+                  'Les ventes et dettes sont fusionnées automatiquement '
+                  'lorsque possible. Comparez la version sur cet appareil '
+                  'avec celle du serveur pour arbitrer les conflits ci-dessous.',
                 ),
-            child: const Padding(
-              padding: EdgeInsets.all(AppSpacing.md),
-              child: Text(
-                'Les ventes et dettes sont fusionnées automatiquement '
-                'lorsque possible. Les conflits ci-dessous nécessitent '
-                'votre choix.',
               ),
             ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          ..._conflicts.map(_buildConflictCard),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            ..._conflicts.map(_buildConflictCard),
+          ],
+        ),
       ),
     );
   }
@@ -162,43 +195,65 @@ class _SyncConflictsPageState extends State<SyncConflictsPage> {
               const SizedBox(height: AppSpacing.xs),
               Text('Opération : ${conflict.operation}'),
             ],
-            if (conflict.localDetails != null) ...[
-              const SizedBox(height: AppSpacing.sm),
-              Text('Version locale', style: Theme.of(context).textTheme.labelLarge),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(AppSpacing.sm),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(AppRadius.sm),
-                ),
-                child: Text(
-                  conflict.localDetails!,
-                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                ),
-              ),
-            ],
-            if (conflict.serverMessage != null ||
+            if (conflict.localDetails != null ||
+                conflict.serverMessage != null ||
                 conflict.serverDetails != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              Text('Version serveur', style: Theme.of(context).textTheme.labelLarge),
-              if (conflict.serverMessage != null) Text(conflict.serverMessage!),
-              if (conflict.serverDetails != null)
-                Container(
-                  width: double.infinity,
-                  margin: const EdgeInsets.only(top: AppSpacing.xs),
-                  padding: const EdgeInsets.all(AppSpacing.sm),
-                  decoration: BoxDecoration(
-                    color: Theme.of(context).colorScheme.errorContainer.withValues(
-                          alpha: 0.25,
-                        ),
-                    borderRadius: BorderRadius.circular(AppRadius.sm),
-                  ),
-                  child: Text(
-                    conflict.serverDetails!,
-                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
-                  ),
-                ),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final sideBySide = constraints.maxWidth >= 620 &&
+                      conflict.localDetails != null &&
+                      (conflict.serverDetails != null ||
+                          conflict.serverMessage != null);
+
+                  final localPanel = conflict.localDetails == null
+                      ? null
+                      : _ConflictVersionBox(
+                          title: 'Version sur cet appareil',
+                          icon: Icons.devices_outlined,
+                          accent: Theme.of(context).colorScheme.primary,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .surfaceContainerHighest,
+                          details: conflict.localDetails!,
+                        );
+
+                  final serverPanel = (conflict.serverMessage == null &&
+                          conflict.serverDetails == null)
+                      ? null
+                      : _ConflictVersionBox(
+                          title: 'Version serveur',
+                          icon: Icons.cloud_outlined,
+                          accent: Theme.of(context).colorScheme.error,
+                          backgroundColor: Theme.of(context)
+                              .colorScheme
+                              .errorContainer
+                              .withValues(alpha: 0.25),
+                          message: conflict.serverMessage,
+                          details: conflict.serverDetails,
+                        );
+
+                  if (sideBySide) {
+                    return Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: localPanel!),
+                        const SizedBox(width: AppSpacing.md),
+                        Expanded(child: serverPanel!),
+                      ],
+                    );
+                  }
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      ?localPanel,
+                      if (localPanel != null && serverPanel != null)
+                        const SizedBox(height: AppSpacing.sm),
+                      ?serverPanel,
+                    ],
+                  );
+                },
+              ),
             ],
             const SizedBox(height: AppSpacing.md),
             if (resolving)
@@ -360,5 +415,65 @@ class _SyncConflictsPageState extends State<SyncConflictsPage> {
     } finally {
       if (mounted) setState(() => _resolvingKey = null);
     }
+  }
+}
+
+class _ConflictVersionBox extends StatelessWidget {
+  const _ConflictVersionBox({
+    required this.title,
+    required this.icon,
+    required this.accent,
+    required this.backgroundColor,
+    this.message,
+    this.details,
+  });
+
+  final String title;
+  final IconData icon;
+  final Color accent;
+  final Color backgroundColor;
+  final String? message;
+  final String? details;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: accent.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(icon, size: 16, color: accent),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: accent,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
+          ),
+          if (message != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            Text(message!, style: Theme.of(context).textTheme.bodySmall),
+          ],
+          if (details != null) ...[
+            const SizedBox(height: AppSpacing.xs),
+            SelectableText(
+              details!,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }

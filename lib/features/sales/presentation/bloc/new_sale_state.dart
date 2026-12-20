@@ -4,6 +4,7 @@ class SaleProductOption extends Equatable {
   const SaleProductOption({
     required this.id,
     required this.name,
+    this.sku,
     required this.priceSell,
     this.priceSemiWholesale,
     this.priceWholesale,
@@ -12,6 +13,7 @@ class SaleProductOption extends Equatable {
 
   final int id;
   final String name;
+  final String? sku;
   final int priceSell;
   final int? priceSemiWholesale;
   final int? priceWholesale;
@@ -28,6 +30,7 @@ class SaleProductOption extends Equatable {
   List<Object?> get props => [
         id,
         name,
+        sku,
         priceSell,
         priceSemiWholesale,
         priceWholesale,
@@ -174,7 +177,11 @@ class NewSaleState extends Equatable {
     final q = searchQuery.trim().toLowerCase();
     if (q.isEmpty) return products;
     return products
-        .where((p) => p.name.toLowerCase().contains(q))
+        .where(
+          (p) =>
+              p.name.toLowerCase().contains(q) ||
+              (p.sku?.toLowerCase().contains(q) ?? false),
+        )
         .toList();
   }
 

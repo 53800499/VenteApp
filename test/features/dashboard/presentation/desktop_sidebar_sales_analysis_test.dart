@@ -1,13 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:venteapp/app/di/injection_container.dart';
-import 'package:venteapp/app/theme/app_theme.dart';
-import 'package:venteapp/features/auth/domain/entities/auth_entities.dart';
-import 'package:venteapp/features/dashboard/presentation/models/sidebar_destination.dart';
-import 'package:venteapp/features/dashboard/presentation/widgets/desktop_sidebar.dart';
-import 'package:venteapp/shared/enums/permission.dart';
-import 'package:venteapp/shared/enums/user_role.dart';
+import 'package:ARIKE/app/di/injection_container.dart';
+import 'package:ARIKE/app/theme/app_theme.dart';
+import 'package:ARIKE/features/auth/domain/entities/auth_entities.dart';
+import 'package:ARIKE/features/dashboard/presentation/models/sidebar_destination.dart';
+import 'package:ARIKE/features/dashboard/presentation/widgets/desktop_sidebar.dart';
+import 'package:ARIKE/features/subscription/domain/entities/subscription_details.dart';
+import 'package:ARIKE/features/subscription/domain/services/subscription_controller.dart';
+import 'package:ARIKE/shared/enums/permission.dart';
+import 'package:ARIKE/shared/enums/user_role.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -16,6 +18,25 @@ void main() {
     await sl.reset();
     SharedPreferences.setMockInitialValues({});
     await initDependencies();
+    ensureSubscriptionDependencies();
+    sl<SubscriptionController>().updateSubscription(
+      SubscriptionDetails(
+        planCode: 'ENTERPRISE',
+        planName: 'ARIKE Entreprise',
+        status: 'ACTIVE',
+        startedAt: DateTime(2026, 1, 1),
+        expiresAt: DateTime(2036, 1, 1),
+        graceUntil: DateTime(2036, 1, 8),
+        autoRenew: false,
+        grantedModules: const ['ALL_MODULES'],
+        capabilities: const [],
+        maxUsers: 10,
+        maxShops: 5,
+        currentUsersCount: 1,
+        currentShopsCount: 1,
+        paymentHistory: const [],
+      ),
+    );
   });
 
   tearDown(() async {
@@ -35,6 +56,10 @@ void main() {
   testWidgets(
       'DesktopSidebar displays Analyse des Ventes when user has reports permission',
       (tester) async {
+    tester.view.physicalSize = const Size(1400, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
     final session = AuthSession(
       token: 'test-token',
       expiresAt: DateTime.now().millisecondsSinceEpoch + 600000,
@@ -74,6 +99,8 @@ void main() {
     final itemFinder = find.text('Analyse des Ventes');
     expect(itemFinder, findsOneWidget);
 
+    await tester.ensureVisible(itemFinder);
+    await tester.pumpAndSettle();
     await tester.tap(itemFinder);
     await tester.pumpAndSettle();
 

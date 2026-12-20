@@ -1,8 +1,8 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/sync/sync_constants.dart';
-import 'package:venteapp/core/sync/workflow/sync_workflow.dart';
-import 'package:venteapp/core/sync/workflow/sync_workflow_registry.dart';
-import 'package:venteapp/core/sync/workflow/workflows.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/sync/sync_constants.dart';
+import 'package:ARIKE/core/sync/workflow/sync_workflow.dart';
+import 'package:ARIKE/core/sync/workflow/sync_workflow_registry.dart';
+import 'package:ARIKE/core/sync/workflow/workflows.dart';
 
 void main() {
   group('shouldContinueChain', () {

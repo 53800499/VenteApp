@@ -2,6 +2,7 @@ import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../core/theme/theme_mode_controller.dart';
 import '../../core/theme/ui_scale_controller.dart';
 
 import '../../features/subscription/domain/services/subscription_controller.dart';
@@ -307,6 +308,15 @@ void ensureUiScaleDependencies() {
   if (!sl.isRegistered<UiScaleController>()) {
     sl.registerLazySingleton(
       () => UiScaleController(sl<SharedPreferences>()),
+    );
+  }
+}
+
+/// Enregistre le contrôleur de mode d'apparence (Clair, Sombre, Système).
+void ensureThemeModeDependencies() {
+  if (!sl.isRegistered<ThemeModeController>()) {
+    sl.registerLazySingleton(
+      () => ThemeModeController(sl<SharedPreferences>()),
     );
   }
 }
@@ -827,6 +837,7 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => FormDraftStorage(sl()));
   sl.registerLazySingleton(() => DeviceIdStorage(sl()));
   ensureUiScaleDependencies();
+  ensureThemeModeDependencies();
   ensureVoiceInputDependencies();
   ensureSubscriptionDependencies();
   await sl<DeviceIdStorage>().getOrCreate();

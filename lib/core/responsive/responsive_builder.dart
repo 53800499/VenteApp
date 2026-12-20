@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_tokens.dart';
+import '../../app/theme/device_style_guide.dart';
 import 'breakpoints.dart';
 import 'screen_type.dart';
 
@@ -10,6 +11,8 @@ extension ResponsiveContext on BuildContext {
   ScreenType get screenType => Breakpoints.screenTypeOf(screenWidth);
   bool get isCompactScreen => screenType.isCompact;
   bool get isTabletScreen => screenType.isTablet;
+  bool get isSmallPhoneScreen => deviceClass == DeviceSizeClass.smallPhone;
+  bool get isLargeTabletScreen => deviceClass == DeviceSizeClass.largeTablet;
 }
 
 class ResponsiveBuilder extends StatelessWidget {
@@ -257,20 +260,19 @@ class ResponsiveKpiGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveBuilder(
-      builder: (context, type) {
-        final columns = crossAxisCount ?? Breakpoints.kpiGridColumns(type);
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final spec = DeviceStyleGuide.forWidth(constraints.maxWidth);
+        final columns = crossAxisCount ?? spec.kpiColumns;
+        final gutter = spec.gridGutter;
 
         return GridView.count(
           crossAxisCount: columns,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: AppSpacing.sm + 4,
-          crossAxisSpacing: AppSpacing.sm + 4,
-          mainAxisExtent: Breakpoints.kpiTileHeight(
-            type,
-            withSubtitle: withSubtitle,
-          ),
+          mainAxisSpacing: gutter,
+          crossAxisSpacing: gutter,
+          mainAxisExtent: spec.kpiTileHeight(withSubtitle: withSubtitle),
           children: children,
         );
       },
@@ -287,8 +289,8 @@ class ResponsiveGrid extends StatelessWidget {
     this.compactColumns = 1,
     this.mediumColumns = 2,
     this.expandedColumns = 3,
-    this.mainAxisSpacing = AppSpacing.sm + 4,
-    this.crossAxisSpacing = AppSpacing.sm + 4,
+    this.mainAxisSpacing,
+    this.crossAxisSpacing,
     this.childAspectRatio,
     this.mainAxisExtent,
     this.padding,
@@ -301,8 +303,8 @@ class ResponsiveGrid extends StatelessWidget {
   final int compactColumns;
   final int mediumColumns;
   final int expandedColumns;
-  final double mainAxisSpacing;
-  final double crossAxisSpacing;
+  final double? mainAxisSpacing;
+  final double? crossAxisSpacing;
   final double? childAspectRatio;
   final double? mainAxisExtent;
   final EdgeInsetsGeometry? padding;
@@ -311,14 +313,17 @@ class ResponsiveGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ResponsiveBuilder(
-      builder: (context, type) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final type = Breakpoints.screenTypeOf(constraints.maxWidth);
+        final spec = DeviceStyleGuide.forWidth(constraints.maxWidth);
         final columns = Breakpoints.gridColumns(
           type,
           compact: compactColumns,
           medium: mediumColumns,
           expanded: expandedColumns,
         );
+        final gutter = spec.gridGutter;
 
         return GridView.builder(
           shrinkWrap: shrinkWrap,
@@ -326,8 +331,8 @@ class ResponsiveGrid extends StatelessWidget {
           padding: padding,
           gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
             crossAxisCount: columns,
-            mainAxisSpacing: mainAxisSpacing,
-            crossAxisSpacing: crossAxisSpacing,
+            mainAxisSpacing: mainAxisSpacing ?? gutter,
+            crossAxisSpacing: crossAxisSpacing ?? gutter,
             childAspectRatio: childAspectRatio ?? 1.35,
             mainAxisExtent: mainAxisExtent,
           ),

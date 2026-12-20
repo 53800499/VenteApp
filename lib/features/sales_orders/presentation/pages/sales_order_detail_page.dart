@@ -106,7 +106,7 @@ class _SalesOrderDetailPageState extends State<SalesOrderDetailPage> {
             }
           } else if (state.successMessage != null && _pendingSuccess == null) {
             // Succès sans pending (ex. retour livraison) — snackbar légère.
-            ActionFeedback.showInfo(context, state.successMessage!);
+            ActionFeedback.showSuccessToast(context, state.successMessage!);
             context
                 .read<SalesOrderBloc>()
                 .add(const SalesOrderFeedbackCleared());

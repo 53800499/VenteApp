@@ -16,7 +16,7 @@ class ReceiptNumberService {
   }
 
   String _resolveTag() {
-    final raw = _deviceIdProvider?.call()?.trim() ?? '';
+    final raw = _deviceIdProvider?.call().trim() ?? '';
     if (raw.isEmpty) return '';
     final sanitized = raw.replaceAll(RegExp(r'[^a-zA-Z0-9]'), '').toUpperCase();
     if (sanitized.length >= 4) {

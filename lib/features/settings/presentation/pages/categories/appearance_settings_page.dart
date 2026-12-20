@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../../app/di/injection_container.dart';
 import '../../../../../app/theme/app_tokens.dart';
+import '../../../../../core/theme/theme_mode_controller.dart';
 import '../../../../../core/theme/ui_scale_controller.dart';
 import '../../../../../shared/components/app_page_container.dart';
 import '../../../../auth/domain/entities/auth_entities.dart';
@@ -20,7 +21,6 @@ class AppearanceSettingsPage extends StatefulWidget {
 }
 
 class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
-  ThemeMode _themeMode = ThemeMode.system;
   bool _voiceInputEnabled = true;
 
   @override
@@ -28,6 +28,7 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
     super.initState();
     ensureVoiceInputDependencies();
     ensureUiScaleDependencies();
+    ensureThemeModeDependencies();
     _voiceInputEnabled = sl<VoiceInputPreferences>().isEnabled;
   }
 
@@ -36,6 +37,7 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
     final scaleController = sl<UiScaleController>();
+    final themeModeController = sl<ThemeModeController>();
 
     return Scaffold(
       appBar: AppBar(
@@ -310,39 +312,45 @@ class _AppearanceSettingsPageState extends State<AppearanceSettingsPage> {
               const SizedBox(height: AppSpacing.lg),
 
               // Thème visuel
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Thème visuel', style: theme.textTheme.titleMedium),
-                      const SizedBox(height: AppSpacing.sm),
-                      SegmentedButton<ThemeMode>(
-                        segments: const [
-                          ButtonSegment(
-                            value: ThemeMode.light,
-                            icon: Icon(Icons.light_mode),
-                            label: Text('Clair'),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.dark,
-                            icon: Icon(Icons.dark_mode),
-                            label: Text('Sombre'),
-                          ),
-                          ButtonSegment(
-                            value: ThemeMode.system,
-                            icon: Icon(Icons.settings_brightness),
-                            label: Text('Système'),
+              ListenableBuilder(
+                listenable: themeModeController,
+                builder: (context, _) {
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.lg),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Thème visuel', style: theme.textTheme.titleMedium),
+                          const SizedBox(height: AppSpacing.sm),
+                          SegmentedButton<ThemeMode>(
+                            segments: const [
+                              ButtonSegment(
+                                value: ThemeMode.light,
+                                icon: Icon(Icons.light_mode),
+                                label: Text('Clair'),
+                              ),
+                              ButtonSegment(
+                                value: ThemeMode.dark,
+                                icon: Icon(Icons.dark_mode),
+                                label: Text('Sombre'),
+                              ),
+                              ButtonSegment(
+                                value: ThemeMode.system,
+                                icon: Icon(Icons.settings_brightness),
+                                label: Text('Système'),
+                              ),
+                            ],
+                            selected: {themeModeController.themeMode},
+                            onSelectionChanged: (set) {
+                              themeModeController.setThemeMode(set.first);
+                            },
                           ),
                         ],
-                        selected: {_themeMode},
-                        onSelectionChanged: (set) =>
-                            setState(() => _themeMode = set.first),
                       ),
-                    ],
-                  ),
-                ),
+                    ),
+                  );
+                },
               ),
               const SizedBox(height: AppSpacing.lg),
 

@@ -8,6 +8,7 @@ import '../../../../core/utils/benin_day_range.dart';
 import '../../../../shared/components/empty_list_placeholder.dart';
 import '../../../../shared/components/skeleton_loaders.dart';
 import '../../../../shared/components/app_header_actions.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/enums/permission.dart';
 import '../../../../shared/guards/permission_guard.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
@@ -189,7 +190,11 @@ class _AuditJournalView extends StatelessWidget {
                               s.items.isNotEmpty,
                         );
                   },
-                  child: _JournalList(state: state),
+                  child: AppPageContainer(
+                    maxWidth: 960,
+                    padding: EdgeInsets.zero,
+                    child: _JournalList(state: state),
+                  ),
                 ),
               );
             },

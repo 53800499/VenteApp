@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/features/sales_orders/domain/entities/sales_order.dart';
-import 'package:venteapp/features/sales_orders/domain/sales_order_sync_rules.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/features/sales_orders/domain/entities/sales_order.dart';
+import 'package:ARIKE/features/sales_orders/domain/sales_order_sync_rules.dart';
 
 void main() {
   SalesOrderItem item({

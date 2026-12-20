@@ -13,6 +13,7 @@ import '../../../../shared/enums/permission.dart';
 import '../../../../shared/guards/permission_guard.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
 import '../../domain/entities/expense_entities.dart';
+import '../../domain/services/expense_filter.dart';
 import '../../domain/usecases/expense_usecases.dart';
 import '../bloc/expenses_bloc.dart';
 import 'expense_categories_page.dart';
@@ -49,8 +50,29 @@ class ExpensesPage extends StatelessWidget {
   }
 }
 
-class _ExpensesView extends StatelessWidget {
+class _ExpensesView extends StatefulWidget {
   const _ExpensesView();
+
+  @override
+  State<_ExpensesView> createState() => _ExpensesViewState();
+}
+
+class _ExpensesViewState extends State<_ExpensesView> {
+  final TextEditingController _searchController = TextEditingController();
+  ExpenseFilterCriteria _criteria = const ExpenseFilterCriteria();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearMobileFilters() {
+    setState(() {
+      _searchController.clear();
+      _criteria = const ExpenseFilterCriteria();
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -97,7 +119,7 @@ class _ExpensesView extends StatelessWidget {
               },
               onOpenForm: () => _openForm(context),
               onOpenCategories: () => _openCategories(context),
-              onExportPdf: () => _exportPdf(context),
+              onExportPdf: (filtered) => _exportPdf(context, filtered),
               onOpenDetail: (expense) async {
                 final changed = await Navigator.of(context).push<bool>(
                   MaterialPageRoute(
@@ -132,7 +154,12 @@ class _ExpensesView extends StatelessWidget {
           IconButton(
             icon: const Icon(Icons.picture_as_pdf_outlined),
             tooltip: 'Exporter PDF',
-            onPressed: () => _exportPdf(context),
+            onPressed: () {
+              final state = context.read<ExpensesBloc>().state;
+              final filtered =
+                  applyExpenseFilterAndSort(state.expenses, _criteria);
+              _exportPdf(context, filtered);
+            },
           ),
           if (canCreate)
             IconButton(
@@ -166,6 +193,11 @@ class _ExpensesView extends StatelessWidget {
           }
 
           final summary = state.summary;
+          final filteredExpenses =
+              applyExpenseFilterAndSort(state.expenses, _criteria);
+          final filteredTotal =
+              filteredExpenses.fold<int>(0, (sum, e) => sum + e.amount);
+
           return Stack(
             children: [
               RefreshIndicator(
@@ -186,23 +218,54 @@ class _ExpensesView extends StatelessWidget {
                         _SummaryCards(summary: summary),
                         const SizedBox(height: AppSpacing.md),
                       ],
+                      _MobileExpensesFilterBar(
+                        searchController: _searchController,
+                        criteria: _criteria,
+                        categories: state.categories,
+                        filteredCount: filteredExpenses.length,
+                        filteredTotal: filteredTotal,
+                        onQueryChanged: (q) => setState(
+                          () => _criteria = _criteria.copyWith(query: q),
+                        ),
+                        onCategoryChanged: (catId) => setState(
+                          () => _criteria = catId == null
+                              ? _criteria.copyWith(clearCategoryId: true)
+                              : _criteria.copyWith(categoryId: catId),
+                        ),
+                        onPaymentMethodChanged: (method) => setState(
+                          () => _criteria = method == null
+                              ? _criteria.copyWith(clearPaymentMethod: true)
+                              : _criteria.copyWith(paymentMethod: method),
+                        ),
+                        onStatusChanged: (status) => setState(
+                          () => _criteria = status == null
+                              ? _criteria.copyWith(clearStatus: true)
+                              : _criteria.copyWith(status: status),
+                        ),
+                        onClear: _clearMobileFilters,
+                      ),
+                      const SizedBox(height: AppSpacing.md),
                       Text(
                         'Dépenses récentes',
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: AppSpacing.sm),
-                      if (state.expenses.isEmpty)
+                      if (filteredExpenses.isEmpty)
                         Padding(
                           padding: const EdgeInsets.symmetric(
                             vertical: AppSpacing.xl,
                           ),
                           child: EmptyListPlaceholder(
-                            icon: Icons.receipt_outlined,
-                            title: 'Aucune dépense enregistrée',
+                            icon: _criteria.hasActiveFilters
+                                ? Icons.filter_alt_off_outlined
+                                : Icons.receipt_outlined,
+                            title: _criteria.hasActiveFilters
+                                ? 'Aucune dépense pour ces filtres'
+                                : 'Aucune dépense enregistrée',
                           ),
                         )
                       else
-                        ...state.expenses.map(
+                        ...filteredExpenses.map(
                           (expense) => _ExpenseTile(
                             expense: expense,
                             session: context.read<ExpensesBloc>().session,
@@ -260,13 +323,16 @@ class _ExpensesView extends StatelessWidget {
     }
   }
 
-  Future<void> _exportPdf(BuildContext context) async {
+  Future<void> _exportPdf(
+    BuildContext context,
+    List<Expense> expensesToExport,
+  ) async {
     final bloc = context.read<ExpensesBloc>();
     final state = bloc.state;
     try {
       await sl<ExpensePdfExporter>().sharePdf(
         shopName: bloc.session.shop.name,
-        expenses: state.expenses,
+        expenses: expensesToExport,
         summary: state.summary,
       );
     } catch (error) {
@@ -424,6 +490,144 @@ class _ExpenseTile extends StatelessWidget {
           }
         },
       ),
+    );
+  }
+}
+
+class _MobileExpensesFilterBar extends StatelessWidget {
+  const _MobileExpensesFilterBar({
+    required this.searchController,
+    required this.criteria,
+    required this.categories,
+    required this.filteredCount,
+    required this.filteredTotal,
+    required this.onQueryChanged,
+    required this.onCategoryChanged,
+    required this.onPaymentMethodChanged,
+    required this.onStatusChanged,
+    required this.onClear,
+  });
+
+  final TextEditingController searchController;
+  final ExpenseFilterCriteria criteria;
+  final List<ExpenseCategory> categories;
+  final int filteredCount;
+  final int filteredTotal;
+  final ValueChanged<String> onQueryChanged;
+  final ValueChanged<int?> onCategoryChanged;
+  final ValueChanged<ExpensePaymentMethod?> onPaymentMethodChanged;
+  final ValueChanged<ExpenseStatus?> onStatusChanged;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: searchController,
+          onChanged: onQueryChanged,
+          decoration: InputDecoration(
+            hintText: 'Rechercher libellé, fournisseur, facture...',
+            prefixIcon: const Icon(Icons.search_rounded),
+            suffixIcon: searchController.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.clear_rounded),
+                    onPressed: () {
+                      searchController.clear();
+                      onQueryChanged('');
+                    },
+                  )
+                : null,
+            border: const OutlineInputBorder(),
+            isDense: true,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              DropdownButton<int?>(
+                value: criteria.categoryId,
+                hint: const Text('Catégorie'),
+                underline: const SizedBox.shrink(),
+                items: [
+                  const DropdownMenuItem<int?>(
+                    value: null,
+                    child: Text('Toutes catégories'),
+                  ),
+                  ...categories.map(
+                    (c) => DropdownMenuItem<int?>(
+                      value: c.id,
+                      child: Text(c.name),
+                    ),
+                  ),
+                ],
+                onChanged: onCategoryChanged,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              DropdownButton<ExpensePaymentMethod?>(
+                value: criteria.paymentMethod,
+                hint: const Text('Paiement'),
+                underline: const SizedBox.shrink(),
+                items: [
+                  const DropdownMenuItem<ExpensePaymentMethod?>(
+                    value: null,
+                    child: Text('Tous paiements'),
+                  ),
+                  ...ExpensePaymentMethod.values.map(
+                    (m) => DropdownMenuItem<ExpensePaymentMethod?>(
+                      value: m,
+                      child: Text(m.label),
+                    ),
+                  ),
+                ],
+                onChanged: onPaymentMethodChanged,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              DropdownButton<ExpenseStatus?>(
+                value: criteria.status,
+                hint: const Text('Statut'),
+                underline: const SizedBox.shrink(),
+                items: [
+                  const DropdownMenuItem<ExpenseStatus?>(
+                    value: null,
+                    child: Text('Tous statuts'),
+                  ),
+                  ...ExpenseStatus.values.map(
+                    (s) => DropdownMenuItem<ExpenseStatus?>(
+                      value: s,
+                      child: Text(s.label),
+                    ),
+                  ),
+                ],
+                onChanged: onStatusChanged,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Row(
+          children: [
+            Text(
+              '$filteredCount dépense(s) · ${formatFcfa(filteredTotal)}',
+              style: Theme.of(context)
+                  .textTheme
+                  .bodySmall
+                  ?.copyWith(color: cs.onSurfaceVariant, fontWeight: FontWeight.w600),
+            ),
+            const Spacer(),
+            if (criteria.hasActiveFilters)
+              TextButton.icon(
+                onPressed: onClear,
+                icon: const Icon(Icons.clear_all, size: 16),
+                label: const Text('Effacer'),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }

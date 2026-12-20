@@ -1,9 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/responsive/breakpoints.dart';
-import 'package:venteapp/core/responsive/responsive_builder.dart';
-import 'package:venteapp/core/responsive/screen_type.dart';
-import 'package:venteapp/shared/components/app_page_container.dart';
+import 'package:ARIKE/core/responsive/breakpoints.dart';
+import 'package:ARIKE/core/responsive/responsive_builder.dart';
+import 'package:ARIKE/core/responsive/screen_type.dart';
+import 'package:ARIKE/shared/components/app_page_container.dart';
 
 void main() {
   group('Desktop Adaptive Layout (Full Width & No 960px Bottleneck)', () {

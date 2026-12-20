@@ -1,8 +1,8 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/backup/shop_backup_crypto.dart';
-import 'package:venteapp/core/errors/failures.dart';
+import 'package:ARIKE/core/backup/shop_backup_crypto.dart';
+import 'package:ARIKE/core/errors/failures.dart';
 
 void main() {
   test('chiffre et déchiffre un fichier .venteapp', () {

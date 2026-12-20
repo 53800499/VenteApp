@@ -259,7 +259,7 @@ class _DesktopStockTransferViewState extends State<DesktopStockTransferView> {
               OutlinedButton.icon(
                 onPressed: widget.onOpenQrScan,
                 icon: const Icon(Icons.qr_code_scanner_rounded, size: 16),
-                label: const Text('Scanner QR'),
+                label: const Text('Réception QR / Code'),
                 style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
                   visualDensity: VisualDensity.compact,

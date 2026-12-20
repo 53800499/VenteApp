@@ -1,13 +1,13 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/app/theme/app_theme.dart';
-import 'package:venteapp/features/auth/domain/entities/auth_entities.dart';
-import 'package:venteapp/features/dashboard/domain/entities/dashboard_entities.dart';
-import 'package:venteapp/features/dashboard/presentation/bloc/dashboard_bloc.dart';
-import 'package:venteapp/features/dashboard/presentation/pages/dashboard_page.dart';
-import 'package:venteapp/features/dashboard/presentation/widgets/desktop_dashboard_view.dart';
-import 'package:venteapp/shared/enums/user_role.dart';
+import 'package:ARIKE/app/theme/app_theme.dart';
+import 'package:ARIKE/features/auth/domain/entities/auth_entities.dart';
+import 'package:ARIKE/features/dashboard/domain/entities/dashboard_entities.dart';
+import 'package:ARIKE/features/dashboard/presentation/bloc/dashboard_bloc.dart';
+import 'package:ARIKE/features/dashboard/presentation/pages/dashboard_page.dart';
+import 'package:ARIKE/features/dashboard/presentation/widgets/desktop_dashboard_view.dart';
+import 'package:ARIKE/shared/enums/user_role.dart';
 
 class _FakeDashboardBloc extends Cubit<DashboardState>
     implements DashboardBloc {

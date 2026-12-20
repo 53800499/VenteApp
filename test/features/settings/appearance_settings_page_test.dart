@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:venteapp/app/di/injection_container.dart';
-import 'package:venteapp/app/theme/app_theme.dart';
-import 'package:venteapp/core/theme/ui_scale_controller.dart';
-import 'package:venteapp/features/auth/domain/entities/auth_entities.dart';
-import 'package:venteapp/features/settings/presentation/pages/categories/appearance_settings_page.dart';
-import 'package:venteapp/shared/enums/user_role.dart';
+import 'package:ARIKE/app/di/injection_container.dart';
+import 'package:ARIKE/app/theme/app_theme.dart';
+import 'package:ARIKE/core/theme/ui_scale_controller.dart';
+import 'package:ARIKE/features/auth/domain/entities/auth_entities.dart';
+import 'package:ARIKE/features/settings/presentation/pages/categories/appearance_settings_page.dart';
+import 'package:ARIKE/shared/enums/user_role.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -49,12 +49,18 @@ void main() {
     await tester.pumpAndSettle();
 
     // Verify section header is visible
-    expect(find.text('Taille des écritures & Lisibilité'), findsOneWidget);
+    expect(
+      find.text('Taille de police globale (Application & Barre latérale)'),
+      findsOneWidget,
+    );
     expect(find.text('100%'), findsWidgets);
     expect(find.text('Grand (115%) — Recommandé'), findsOneWidget);
 
-    // Tap on Grand (115%)
-    await tester.tap(find.text('Grand (115%) — Recommandé'));
+    // Scroll into view & tap on Grand (115%)
+    final largeChoice = find.text('Grand (115%) — Recommandé');
+    await tester.ensureVisible(largeChoice);
+    await tester.pumpAndSettle();
+    await tester.tap(largeChoice);
     await tester.pumpAndSettle();
 
     final scaleController = sl<UiScaleController>();

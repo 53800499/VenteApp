@@ -107,8 +107,9 @@ class _CustomerListPageState extends State<CustomerListPage> {
               ),
                 ResponsiveBuilder(
                   builder: (context, screenType) {
-                    final horizontal =
-                        Breakpoints.horizontalPadding(screenType);
+                    final horizontal = Breakpoints.horizontalPaddingForWidth(
+                      MediaQuery.sizeOf(context).width,
+                    );
                     return Padding(
                       padding: EdgeInsets.fromLTRB(
                         horizontal,

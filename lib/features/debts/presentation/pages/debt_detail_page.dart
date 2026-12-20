@@ -8,6 +8,7 @@ import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/components/action_feedback.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/components/empty_list_placeholder.dart';
 import '../../../../shared/enums/permission.dart';
 import '../../../../shared/enums/user_role.dart';
@@ -121,7 +122,8 @@ class _DebtDetailPageState extends State<DebtDetailPage> {
     if (detail == null || !detail.debt.isRepayable) return null;
 
     return SafeArea(
-      child: Padding(
+      child: AppPageContainer(
+        maxWidth: 760,
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -176,8 +178,11 @@ class _DebtDetailPageState extends State<DebtDetailPage> {
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+      child: AppPageContainer(
+        maxWidth: 760,
+        padding: EdgeInsets.zero,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           Card(
             child: Padding(
@@ -387,6 +392,7 @@ class _DebtDetailPageState extends State<DebtDetailPage> {
               ),
             ),
         ],
+        ),
       ),
     );
   }

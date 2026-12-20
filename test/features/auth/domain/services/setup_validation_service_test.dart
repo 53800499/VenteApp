@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 
-import 'package:venteapp/features/auth/domain/entities/setup_field.dart';
-import 'package:venteapp/features/auth/domain/services/setup_validation_service.dart';
+import 'package:ARIKE/features/auth/domain/entities/setup_field.dart';
+import 'package:ARIKE/features/auth/domain/services/setup_validation_service.dart';
 
 void main() {
   const service = SetupValidationService();

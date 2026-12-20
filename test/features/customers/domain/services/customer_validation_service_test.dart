@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/errors/failures.dart';
-import 'package:venteapp/features/customers/domain/services/customer_validation_service.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/errors/failures.dart';
+import 'package:ARIKE/features/customers/domain/services/customer_validation_service.dart';
 
 void main() {
   const service = CustomerValidationService();

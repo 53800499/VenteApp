@@ -5,7 +5,6 @@ import '../../../../../app/theme/app_tokens.dart';
 import '../../../../../shared/components/app_page_container.dart';
 import '../../../../auth/domain/entities/auth_entities.dart';
 import '../../bloc/settings_bloc.dart';
-import '../../../domain/entities/settings_entities.dart';
 import '../../widgets/settings_confirmation.dart';
 
 class SalesSettingsPage extends StatefulWidget {
@@ -23,11 +22,7 @@ class SalesSettingsPage extends StatefulWidget {
 }
 
 class _SalesSettingsPageState extends State<SalesSettingsPage> {
-  bool _confirmBeforeValidation = true;
-  bool _allowCreditSales = true;
-  bool _autoPrintReceipt = false;
-  bool _allowPriceModification = false;
-  int _maxCancelDelayHours = 24;
+  int? _draftMaxCancelDelayHours;
 
   @override
   Widget build(BuildContext context) {
@@ -37,17 +32,22 @@ class _SalesSettingsPageState extends State<SalesSettingsPage> {
       appBar: AppBar(
         title: const Text('Paramètres des Ventes'),
       ),
-      body: BlocBuilder<SettingsBloc, SettingsState>(
+      body: BlocConsumer<SettingsBloc, SettingsState>(
+        listenWhen: (prev, curr) => prev.isSaving && !curr.isSaving,
+        listener: (context, state) {
+          if (_draftMaxCancelDelayHours != null) {
+            setState(() => _draftMaxCancelDelayHours = null);
+          }
+        },
         builder: (context, state) {
           final config = state.configuration;
           final isSalesActive = config?.commerce.isModuleActive('SALES') ?? true;
-          if (config != null) {
-            _confirmBeforeValidation = config.commerce.confirmBeforeValidation;
-            _allowCreditSales = config.commerce.allowCreditSales;
-            _autoPrintReceipt = config.commerce.autoPrintReceipt;
-            _allowPriceModification = config.commerce.allowPriceModification;
-            _maxCancelDelayHours = config.commerce.maxCancelDelayHours;
-          }
+          final confirmBeforeValidation = config?.commerce.confirmBeforeValidation ?? true;
+          final allowCreditSales = config?.commerce.allowCreditSales ?? true;
+          final autoPrintReceipt = config?.commerce.autoPrintReceipt ?? false;
+          final allowPriceModification = config?.commerce.allowPriceModification ?? false;
+          final maxCancelDelayHours =
+              _draftMaxCancelDelayHours ?? config?.commerce.maxCancelDelayHours ?? 24;
 
           return AppPageContainer(
             child: SingleChildScrollView(
@@ -137,9 +137,9 @@ class _SalesSettingsPageState extends State<SalesSettingsPage> {
                     SettingsSwitchListTile(
                       title: const Text('Demander confirmation avant validation'),
                       subtitle: const Text('Affiche une boite de dialogue de récapitulatif'),
-                      value: _confirmBeforeValidation,
+                      value: confirmBeforeValidation,
                       confirmationTitle: 'Confirmation de vente',
-                      confirmationMessage: _confirmBeforeValidation
+                      confirmationMessage: confirmBeforeValidation
                           ? 'Désactiver la boîte de récapitulatif avant validation de vente ?'
                           : 'Activer la boîte de récapitulatif avant validation de vente ?',
                       onChanged: widget.canWrite
@@ -159,9 +159,9 @@ class _SalesSettingsPageState extends State<SalesSettingsPage> {
                     SettingsSwitchListTile(
                       title: const Text('Autoriser les ventes à crédit'),
                       subtitle: const Text('Permet de valider une vente avec un reste à payer'),
-                      value: _allowCreditSales,
+                      value: allowCreditSales,
                       confirmationTitle: 'Ventes à crédit',
-                      confirmationMessage: _allowCreditSales
+                      confirmationMessage: allowCreditSales
                           ? 'Interdire les ventes à crédit ? Toutes les ventes devront être soldées au comptant.'
                           : 'Autoriser les ventes à crédit avec reste à payer ?',
                       onChanged: widget.canWrite
@@ -181,9 +181,9 @@ class _SalesSettingsPageState extends State<SalesSettingsPage> {
                     SettingsSwitchListTile(
                       title: const Text('Imprimer automatiquement le reçu'),
                       subtitle: const Text('Lance l\'impression immédiatement après encaissement'),
-                      value: _autoPrintReceipt,
+                      value: autoPrintReceipt,
                       confirmationTitle: 'Impression automatique',
-                      confirmationMessage: _autoPrintReceipt
+                      confirmationMessage: autoPrintReceipt
                           ? 'Désactiver l\'impression automatique des reçus après encaissement ?'
                           : 'Activer l\'impression automatique des reçus après encaissement ?',
                       onChanged: widget.canWrite
@@ -203,9 +203,9 @@ class _SalesSettingsPageState extends State<SalesSettingsPage> {
                     SettingsSwitchListTile(
                       title: const Text('Autoriser les vendeurs à modifier les prix'),
                       subtitle: const Text('Lier à la permission sales.price_override'),
-                      value: _allowPriceModification,
+                      value: allowPriceModification,
                       confirmationTitle: 'Modification des prix',
-                      confirmationMessage: _allowPriceModification
+                      confirmationMessage: allowPriceModification
                           ? 'Interdire aux vendeurs la modification libre des prix de vente ?'
                           : 'Autoriser les vendeurs autorisés à ajuster les prix de vente ?',
                       onChanged: widget.canWrite
@@ -236,24 +236,25 @@ class _SalesSettingsPageState extends State<SalesSettingsPage> {
                     Text('Annulations de vente', style: theme.textTheme.titleMedium),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      'Délai maximal d\'annulation d\'une vente validée : $_maxCancelDelayHours heures',
+                      'Délai maximal d\'annulation d\'une vente validée : $maxCancelDelayHours heures',
                       style: theme.textTheme.bodyMedium,
                     ),
                     Slider(
-                      value: _maxCancelDelayHours.toDouble(),
+                      value: maxCancelDelayHours.toDouble().clamp(1, 72),
                       min: 1,
                       max: 72,
                       divisions: 71,
-                      label: '$_maxCancelDelayHours h',
+                      label: '$maxCancelDelayHours h',
                       onChanged: widget.canWrite
-                          ? (val) => setState(() => _maxCancelDelayHours = val.toInt())
+                          ? (val) => setState(() => _draftMaxCancelDelayHours = val.round())
                           : null,
                       onChangeEnd: widget.canWrite
                           ? (val) {
+                              final hours = val.round();
                               context.read<SettingsBloc>().add(
                                     SettingsOptionUpdated(
-                                      input: UpdateShopSettingsInput(maxCancelDelayHours: val.toInt()),
-                                      successMessage: 'Délai maximal d\'annulation fixé à ${val.toInt()}h.',
+                                      input: UpdateShopSettingsInput(maxCancelDelayHours: hours),
+                                      successMessage: 'Délai maximal d\'annulation fixé à ${hours}h.',
                                     ),
                                   );
                             }

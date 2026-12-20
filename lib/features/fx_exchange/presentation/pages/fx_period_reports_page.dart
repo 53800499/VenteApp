@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../../app/di/injection_container.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/currency_formatter.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../domain/entities/fx_exchange_entities.dart';
 import '../../domain/usecases/fx_exchange_usecases.dart';
 import '../bloc/fx_exchange_bloc.dart';
@@ -128,8 +129,11 @@ class _FxPeriodReportsPageState extends State<FxPeriodReportsPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Rapports FX')),
-      body: Column(
-        children: [
+      body: AppPageContainer(
+        maxWidth: 880,
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(
               AppSpacing.md,
@@ -302,6 +306,7 @@ class _FxPeriodReportsPageState extends State<FxPeriodReportsPage> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

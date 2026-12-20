@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/security/device_identity_service.dart';
-import 'package:venteapp/core/storage/device_id_storage.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/security/device_identity_service.dart';
+import 'package:ARIKE/core/storage/device_id_storage.dart';
 
 void main() {
   group('DeviceIdentityService', () {

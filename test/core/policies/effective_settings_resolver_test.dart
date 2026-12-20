@@ -1,11 +1,11 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/policies/admin_policy.dart';
-import 'package:venteapp/core/policies/app_preferences.dart';
-import 'package:venteapp/core/policies/arike_settings_snapshot.dart';
-import 'package:venteapp/core/policies/configuration_sync_dto.dart';
-import 'package:venteapp/core/policies/effective_setting.dart';
-import 'package:venteapp/core/policies/effective_settings_resolver.dart';
-import 'package:venteapp/core/policies/settings_snapshot_controller.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/policies/admin_policy.dart';
+import 'package:ARIKE/core/policies/app_preferences.dart';
+import 'package:ARIKE/core/policies/arike_settings_snapshot.dart';
+import 'package:ARIKE/core/policies/configuration_sync_dto.dart';
+import 'package:ARIKE/core/policies/effective_setting.dart';
+import 'package:ARIKE/core/policies/effective_settings_resolver.dart';
+import 'package:ARIKE/core/policies/settings_snapshot_controller.dart';
 
 void main() {
   group('EffectiveSettingsResolver Tests', () {

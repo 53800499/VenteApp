@@ -1,5 +1,5 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/features/sales/domain/entities/sale_entities.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/features/sales/domain/entities/sale_entities.dart';
 
 void main() {
   group('saleItemQuantityReturnable', () {

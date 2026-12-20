@@ -7,6 +7,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/enums/permission.dart';
 import '../../../../shared/guards/permission_guard.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
@@ -97,10 +98,9 @@ class _SaleReceiptPageState extends State<SaleReceiptPage> {
         ),
       );
       if (mounted) {
-        await SaleFeedback.showSuccess(
-          context: context,
-          title: 'Reçu partagé',
-          message: 'Le PDF est prêt dans l\'application choisie.',
+        SaleFeedback.showSuccessToast(
+          context,
+          'PDF du reçu prêt pour partage.',
         );
       }
     } catch (_) {
@@ -214,8 +214,11 @@ class _SaleReceiptPageState extends State<SaleReceiptPage> {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+      body: AppPageContainer.form(
+        maxWidth: 460,
+        padding: EdgeInsets.zero,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           Center(
             child: ConstrainedBox(
@@ -420,6 +423,7 @@ class _SaleReceiptPageState extends State<SaleReceiptPage> {
             label: Text(_printing ? 'Impression…' : 'Imprimer'),
           ),
         ],
+        ),
       ),
     );
   }

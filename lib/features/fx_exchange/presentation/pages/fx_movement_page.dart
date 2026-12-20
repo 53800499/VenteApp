@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/enums/permission.dart';
 import '../../../../shared/guards/permission_guard.dart';
 import '../../domain/entities/fx_exchange_entities.dart';
@@ -51,8 +52,11 @@ class _FxMovementPageState extends State<FxMovementPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mouvement manuel')),
-      body: Column(
-        children: [
+      body: AppPageContainer.form(
+        maxWidth: 640,
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -162,6 +166,7 @@ class _FxMovementPageState extends State<FxMovementPage> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

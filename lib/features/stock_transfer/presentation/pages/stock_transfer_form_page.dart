@@ -248,14 +248,26 @@ class _StockTransferFormPageState extends State<StockTransferFormPage> {
                   return Card(
                     margin: const EdgeInsets.only(bottom: AppSpacing.sm),
                     child: ListTile(
+                      onTap: () => _showAddItemDialog(editIndex: idx),
                       title: Text(product.name as String),
                       subtitle: Text('${item['quantityRequested']} unité(s)'),
-                      trailing: IconButton(
-                        icon: Icon(
-                          Icons.delete_outline,
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                        onPressed: () => setState(() => _items.removeAt(idx)),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Modifier la quantité',
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _showAddItemDialog(editIndex: idx),
+                          ),
+                          IconButton(
+                            tooltip: 'Retirer',
+                            icon: Icon(
+                              Icons.delete_outline,
+                              color: Theme.of(context).colorScheme.error,
+                            ),
+                            onPressed: () => setState(() => _items.removeAt(idx)),
+                          ),
+                        ],
                       ),
                     ),
                   );
@@ -284,15 +296,71 @@ class _StockTransferFormPageState extends State<StockTransferFormPage> {
   );
 }
 
-  void _showAddItemDialog() {
-    dynamic selectedProduct;
-    final qtyController = TextEditingController(text: '1');
+  void _showAddItemDialog({int? editIndex}) {
+    final isEdit = editIndex != null;
+    final initialItem = isEdit ? _items[editIndex] : null;
+    dynamic selectedProduct = initialItem?['product'];
+    final qtyController = TextEditingController(
+      text: isEdit ? '${initialItem!['quantityRequested']}' : '1',
+    );
+    String? feedbackMessage;
+
+    void applyLine(StateSetter setDialogState, {required bool closeAfter}) {
+      if (selectedProduct == null) {
+        setDialogState(() => feedbackMessage = 'Sélectionnez un produit.');
+        return;
+      }
+      final qty = int.tryParse(qtyController.text.trim()) ?? 0;
+      if (qty <= 0) {
+        setDialogState(() => feedbackMessage = 'La quantité doit être > 0.');
+        return;
+      }
+      final productId = selectedProduct.id as int;
+      final addedName = '${selectedProduct.name}';
+      setState(() {
+        if (isEdit) {
+          _items[editIndex] = {
+            'productId': productId,
+            'product': selectedProduct,
+            'quantityRequested': qty,
+          };
+        } else {
+          final existingIndex =
+              _items.indexWhere((it) => it['productId'] == productId);
+          if (existingIndex >= 0) {
+            final current = _items[existingIndex]['quantityRequested'] as int;
+            _items[existingIndex] = {
+              'productId': productId,
+              'product': selectedProduct,
+              'quantityRequested': current + qty,
+            };
+          } else {
+            _items.add({
+              'productId': productId,
+              'product': selectedProduct,
+              'quantityRequested': qty,
+            });
+          }
+        }
+      });
+      if (closeAfter) {
+        Navigator.pop(context);
+      } else {
+        setDialogState(() {
+          selectedProduct = null;
+          qtyController.text = '1';
+          feedbackMessage = '« $addedName » (×$qty) ajouté à la liste.';
+        });
+      }
+    }
 
     showDialog<void>(
       context: context,
       builder: (diagContext) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
-          title: const Text('Ajouter un produit'),
+          title: Text(
+            isEdit ? 'Modifier l\'article' : 'Ajouter un produit',
+          ),
           content: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 480),
             child: SingleChildScrollView(
@@ -310,7 +378,10 @@ class _StockTransferFormPageState extends State<StockTransferFormPage> {
                         'Stock disponible : ${p.quantityInStock}',
                     filterPredicate: (p, q) =>
                         '${p.name}'.toLowerCase().contains(q.toLowerCase()),
-                    onChanged: (v) => setDialogState(() => selectedProduct = v),
+                    onChanged: (v) => setDialogState(() {
+                      selectedProduct = v;
+                      feedbackMessage = null;
+                    }),
                   ),
                   const SizedBox(height: AppSpacing.md),
                   TextFormField(
@@ -322,30 +393,34 @@ class _StockTransferFormPageState extends State<StockTransferFormPage> {
                     ),
                     keyboardType: TextInputType.number,
                   ),
+                  if (feedbackMessage != null) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Text(
+                      feedbackMessage!,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ],
                 ],
               ),
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Annuler'),
+              onPressed: () => Navigator.pop(diagContext),
+              child: const Text('Fermer'),
             ),
+            if (!isEdit)
+              OutlinedButton(
+                onPressed: () =>
+                    applyLine(setDialogState, closeAfter: false),
+                child: const Text('Ajouter et continuer'),
+              ),
             FilledButton(
-              onPressed: () {
-                if (selectedProduct == null) return;
-                final qty = int.tryParse(qtyController.text.trim()) ?? 0;
-                if (qty <= 0) return;
-                setState(() {
-                  _items.add({
-                    'productId': selectedProduct.id as int,
-                    'product': selectedProduct,
-                    'quantityRequested': qty,
-                  });
-                });
-                Navigator.pop(context);
-              },
-              child: const Text('Ajouter'),
+              onPressed: () => applyLine(setDialogState, closeAfter: true),
+              child: Text(isEdit ? 'Enregistrer' : 'Ajouter'),
             ),
           ],
         ),

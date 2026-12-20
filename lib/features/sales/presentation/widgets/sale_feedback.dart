@@ -14,6 +14,13 @@ class SaleFeedback {
   static void showInfo(BuildContext context, String message) =>
       ActionFeedback.showInfo(context, message);
 
+  static void showSuccessToast(
+    BuildContext context,
+    String message, {
+    Duration duration = const Duration(seconds: 3),
+  }) =>
+      ActionFeedback.showSuccessToast(context, message, duration: duration);
+
   static void showError(BuildContext context, Object error) =>
       ActionFeedback.showError(context, error);
 

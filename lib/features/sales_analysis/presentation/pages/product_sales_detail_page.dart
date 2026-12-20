@@ -7,6 +7,7 @@ import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/components/app_desktop_data_table.dart';
 import '../../../../shared/components/empty_list_placeholder.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
+import '../../../sales/presentation/pages/sale_detail_page.dart';
 import '../../domain/entities/sales_analysis_entities.dart';
 import '../../domain/usecases/sales_analysis_usecases.dart';
 import '../utils/sales_analysis_formatters.dart';
@@ -41,6 +42,17 @@ class _ProductSalesDetailPageState extends State<ProductSalesDetailPage> {
       query: widget.query,
       productId: widget.productId,
       productName: widget.productName,
+    );
+  }
+
+  void _openSaleDetail(int saleId) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => SaleDetailPage(
+          session: widget.session,
+          saleId: saleId,
+        ),
+      ),
     );
   }
 
@@ -223,6 +235,7 @@ class _ProductSalesDetailPageState extends State<ProductSalesDetailPage> {
                                             .round();
 
                                     return AppTableRow(
+                                      onTap: () => _openSaleDetail(line.saleId),
                                       cells: [
                                         Text(
                                           formatRelativeSaleDate(line.soldAt),
@@ -321,7 +334,12 @@ class _ProductSalesDetailPageState extends State<ProductSalesDetailPage> {
                   ),
                 )
               else
-                ...detail.lines.map((line) => _SaleLineTile(line: line)),
+                ...detail.lines.map(
+                (line) => _SaleLineTile(
+                  line: line,
+                  onTap: () => _openSaleDetail(line.saleId),
+                ),
+              ),
             ],
           );
         },
@@ -386,9 +404,10 @@ class _StatsCard extends StatelessWidget {
 }
 
 class _SaleLineTile extends StatelessWidget {
-  const _SaleLineTile({required this.line});
+  const _SaleLineTile({required this.line, this.onTap});
 
   final ProductSaleLine line;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -403,6 +422,7 @@ class _SaleLineTile extends StatelessWidget {
 
     return Card(
       child: ListTile(
+        onTap: onTap,
         title: Text('${formatRelativeSaleDate(line.soldAt)} · $customer'),
         subtitle: Text(
           isHeadlessLine

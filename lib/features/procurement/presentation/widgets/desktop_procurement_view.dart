@@ -58,6 +58,12 @@ class _DesktopProcurementViewState extends State<DesktopProcurementView> {
   final TextEditingController _searchController = TextEditingController();
   int _activeTabIndex = 0; // 0: Commandes, 1: Appro direct, 2: Fournisseurs, 3: Factures, 4: Rapports
 
+  PurchaseOrderStatus? _poStatusFilter;
+  int? _poSupplierFilter;
+  int? _receiptSupplierFilter;
+  SupplierInvoiceStatus? _invoiceStatusFilter;
+  int? _invoiceSupplierFilter;
+
   int _sortColumn = 0;
   bool _sortAscending = false;
 
@@ -536,6 +542,12 @@ class _DesktopProcurementViewState extends State<DesktopProcurementView> {
         return numMatch || suppMatch || notesMatch;
       }).toList();
     }
+    if (_poStatusFilter != null) {
+      orders = orders.where((o) => o.status == _poStatusFilter).toList();
+    }
+    if (_poSupplierFilter != null) {
+      orders = orders.where((o) => o.supplierId == _poSupplierFilter).toList();
+    }
 
     orders.sort((a, b) {
       int cmp = 0;
@@ -698,6 +710,28 @@ class _DesktopProcurementViewState extends State<DesktopProcurementView> {
       createButtonText: 'Créer une commande (F2)',
       onCreateAction: widget.onOpenNewPo,
       isEmpty: orders.isEmpty,
+      extraFilters: [
+        _buildStatusFilterDropdown<PurchaseOrderStatus>(
+          label: 'Statut',
+          allLabel: 'Tous statuts',
+          value: _poStatusFilter,
+          values: PurchaseOrderStatus.values,
+          labelFor: (s) => s.label,
+          onChanged: (v) => setState(() => _poStatusFilter = v),
+          cs: cs,
+        ),
+        _buildSupplierFilterDropdown(
+          value: _poSupplierFilter,
+          onChanged: (v) => setState(() => _poSupplierFilter = v),
+          cs: cs,
+        ),
+      ],
+      hasExtraFilters: _poStatusFilter != null || _poSupplierFilter != null,
+      onClearFilters: () => setState(() {
+        _searchController.clear();
+        _poStatusFilter = null;
+        _poSupplierFilter = null;
+      }),
     );
   }
 
@@ -718,6 +752,11 @@ class _DesktopProcurementViewState extends State<DesktopProcurementView> {
         final notesMatch = r.notes?.toLowerCase().contains(query) ?? false;
         return numMatch || suppMatch || notesMatch;
       }).toList();
+    }
+    if (_receiptSupplierFilter != null) {
+      receipts = receipts
+          .where((r) => r.supplierId == _receiptSupplierFilter)
+          .toList();
     }
 
     final columns = [
@@ -815,6 +854,18 @@ class _DesktopProcurementViewState extends State<DesktopProcurementView> {
       createButtonText: 'Nouvel appro direct',
       onCreateAction: widget.onOpenDirectProcurement,
       isEmpty: receipts.isEmpty,
+      extraFilters: [
+        _buildSupplierFilterDropdown(
+          value: _receiptSupplierFilter,
+          onChanged: (v) => setState(() => _receiptSupplierFilter = v),
+          cs: cs,
+        ),
+      ],
+      hasExtraFilters: _receiptSupplierFilter != null,
+      onClearFilters: () => setState(() {
+        _searchController.clear();
+        _receiptSupplierFilter = null;
+      }),
     );
   }
 
@@ -966,6 +1017,14 @@ class _DesktopProcurementViewState extends State<DesktopProcurementView> {
         return numMatch || suppMatch;
       }).toList();
     }
+    if (_invoiceStatusFilter != null) {
+      invoices =
+          invoices.where((i) => i.status == _invoiceStatusFilter).toList();
+    }
+    if (_invoiceSupplierFilter != null) {
+      invoices =
+          invoices.where((i) => i.supplierId == _invoiceSupplierFilter).toList();
+    }
 
     final columns = [
       const AppTableColumn(
@@ -1063,6 +1122,125 @@ class _DesktopProcurementViewState extends State<DesktopProcurementView> {
       createButtonText: null,
       onCreateAction: null,
       isEmpty: invoices.isEmpty,
+      extraFilters: [
+        _buildStatusFilterDropdown<SupplierInvoiceStatus>(
+          label: 'Paiement',
+          allLabel: 'Tous statuts',
+          value: _invoiceStatusFilter,
+          values: SupplierInvoiceStatus.values,
+          labelFor: (s) => switch (s) {
+            SupplierInvoiceStatus.paid => 'Payée',
+            SupplierInvoiceStatus.partiallyPaid => 'Part. payée',
+            SupplierInvoiceStatus.unpaid => 'Impayée',
+          },
+          onChanged: (v) => setState(() => _invoiceStatusFilter = v),
+          cs: cs,
+        ),
+        _buildSupplierFilterDropdown(
+          value: _invoiceSupplierFilter,
+          onChanged: (v) => setState(() => _invoiceSupplierFilter = v),
+          cs: cs,
+        ),
+      ],
+      hasExtraFilters:
+          _invoiceStatusFilter != null || _invoiceSupplierFilter != null,
+      onClearFilters: () => setState(() {
+        _searchController.clear();
+        _invoiceStatusFilter = null;
+        _invoiceSupplierFilter = null;
+      }),
+    );
+  }
+
+  Widget _buildStatusFilterDropdown<T>({
+    required String label,
+    required String allLabel,
+    required T? value,
+    required List<T> values,
+    required String Function(T) labelFor,
+    required ValueChanged<T?> onChanged,
+    required ColorScheme cs,
+  }) {
+    return SizedBox(
+      width: 170,
+      height: 38,
+      child: DropdownButtonFormField<T?>(
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: label,
+          labelStyle: const TextStyle(fontSize: 11),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderSide: BorderSide(
+              color: cs.outlineVariant.withValues(alpha: 0.6),
+            ),
+          ),
+        ),
+        items: [
+          DropdownMenuItem<T?>(
+            value: null,
+            child: Text(allLabel, style: const TextStyle(fontSize: 12)),
+          ),
+          ...values.map(
+            (v) => DropdownMenuItem<T?>(
+              value: v,
+              child: Text(
+                labelFor(v),
+                style: const TextStyle(fontSize: 12),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ],
+        onChanged: onChanged,
+      ),
+    );
+  }
+
+  Widget _buildSupplierFilterDropdown({
+    required int? value,
+    required ValueChanged<int?> onChanged,
+    required ColorScheme cs,
+  }) {
+    return SizedBox(
+      width: 190,
+      height: 38,
+      child: DropdownButtonFormField<int?>(
+        initialValue: value,
+        isExpanded: true,
+        decoration: InputDecoration(
+          labelText: 'Fournisseur',
+          labelStyle: const TextStyle(fontSize: 11),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            borderSide: BorderSide(
+              color: cs.outlineVariant.withValues(alpha: 0.6),
+            ),
+          ),
+        ),
+        items: [
+          const DropdownMenuItem<int?>(
+            value: null,
+            child: Text('Tous fournisseurs', style: TextStyle(fontSize: 12)),
+          ),
+          ...widget.state.suppliers.map(
+            (s) => DropdownMenuItem<int?>(
+              value: s.id,
+              child: Text(
+                s.name,
+                style: const TextStyle(fontSize: 12),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+        ],
+        onChanged: onChanged,
+      ),
     );
   }
 
@@ -1080,9 +1258,14 @@ class _DesktopProcurementViewState extends State<DesktopProcurementView> {
     required String? createButtonText,
     required VoidCallback? onCreateAction,
     required bool isEmpty,
+    List<Widget> extraFilters = const [],
+    bool hasExtraFilters = false,
+    VoidCallback? onClearFilters,
   }) {
     final theme = Theme.of(context);
     final cs = theme.colorScheme;
+    final hasAnyFilter =
+        _searchController.text.trim().isNotEmpty || hasExtraFilters;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1099,37 +1282,55 @@ class _DesktopProcurementViewState extends State<DesktopProcurementView> {
           ),
           child: Row(
             children: [
-              SizedBox(
-                width: 320,
-                height: 38,
-                child: TextField(
-                  controller: _searchController,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: searchHint,
-                    hintStyle: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
-                    prefixIcon: const Icon(Icons.search_rounded, size: 18),
-                    suffixIcon: _searchController.text.isNotEmpty
-                        ? IconButton(
-                            icon: const Icon(Icons.clear_rounded, size: 16),
-                            onPressed: () {
-                              _searchController.clear();
-                              setState(() {});
-                            },
-                          )
-                        : null,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(AppRadius.sm),
-                      borderSide: BorderSide(
-                        color: cs.outlineVariant.withValues(alpha: 0.6),
+              Expanded(
+                child: Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.xs,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    SizedBox(
+                      width: 280,
+                      height: 38,
+                      child: TextField(
+                        controller: _searchController,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          hintText: searchHint,
+                          hintStyle:
+                              TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                          prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                          suffixIcon: _searchController.text.isNotEmpty
+                              ? IconButton(
+                                  icon: const Icon(Icons.clear_rounded, size: 16),
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    setState(() {});
+                                  },
+                                )
+                              : null,
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 10),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
+                            borderSide: BorderSide(
+                              color: cs.outlineVariant.withValues(alpha: 0.6),
+                            ),
+                          ),
+                        ),
+                        style: const TextStyle(fontSize: 13),
                       ),
                     ),
-                  ),
-                  style: const TextStyle(fontSize: 13),
+                    ...extraFilters,
+                    if (hasAnyFilter && onClearFilters != null)
+                      TextButton.icon(
+                        onPressed: onClearFilters,
+                        icon: const Icon(Icons.clear_all_rounded, size: 16),
+                        label: const Text('Réinitialiser'),
+                      ),
+                  ],
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: AppSpacing.sm),
               Text(countLabel, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
               if (totalLabel != null) ...[
                 const SizedBox(width: 4),

@@ -5,6 +5,7 @@ import '../../../../app/di/injection_container.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/components/action_feedback.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
 import '../../../inventory/data/datasources/local/inventory_local_datasource.dart';
 import '../../../inventory/data/mappers/product_mapper.dart';
@@ -339,8 +340,11 @@ class _SalesOrderDeliverPageState extends State<SalesOrderDeliverPage> {
         ),
         body: remainingItems.isEmpty
             ? const Center(child: Text('Rien à livrer.'))
-            : ListView(
-                padding: const EdgeInsets.all(AppSpacing.md),
+            : AppPageContainer.form(
+                maxWidth: 760,
+                padding: EdgeInsets.zero,
+                child: ListView(
+                  padding: const EdgeInsets.all(AppSpacing.md),
                 children: [
                   Text(
                     'Client : ${widget.order.customerName}',
@@ -568,6 +572,7 @@ class _SalesOrderDeliverPageState extends State<SalesOrderDeliverPage> {
                     },
                   ),
                 ],
+              ),
               ),
       ),
     );

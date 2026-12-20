@@ -1,7 +1,7 @@
-import 'dart:convert';
+﻿import 'dart:convert';
 import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/licensing/security/license_verifier.dart';
+import 'package:ARIKE/core/licensing/security/license_verifier.dart';
 
 void main() {
   group('LicenseVerifier (v2 anti-replay & signature checks)', () {

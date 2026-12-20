@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../core/responsive/breakpoints.dart';
 import '../../../../core/responsive/responsive_builder.dart';
 import '../../../../shared/components/ui_primitives.dart';
 import '../../data/onboarding_slides.dart';
@@ -48,7 +49,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return LayoutBuilder(
       builder: (context, constraints) {
         // Mode Grand Écran / Windows Desktop : Vue studio 2 colonnes ultra-moderne
-        if (constraints.maxWidth >= 850) {
+        if (Breakpoints.isDesktopWidth(constraints.maxWidth)) {
           return OnboardingDesktopView(
             onComplete: widget.onComplete,
             slides: onboardingSlides,

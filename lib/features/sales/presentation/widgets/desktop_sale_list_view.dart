@@ -44,6 +44,7 @@ class DesktopSaleListView extends StatefulWidget {
 class _DesktopSaleListViewState extends State<DesktopSaleListView> {
   SaleType? _filterType;
   SaleStatus? _filterStatus;
+  bool _cashQueueOnly = false;
   int _sortColumnIndex = 1; // 1 = Date & Heure
   bool _sortAscending = false; // Du plus récent au plus ancien par défaut (décroissant)
 
@@ -52,10 +53,18 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final allSales = widget.state.sales;
+    final cashQueueCount = allSales
+        .where((s) =>
+            s.status == SaleStatus.pending || s.status == SaleStatus.processing)
+        .length;
 
     // Filtrage local en plus de la recherche du bloc
     final filteredSales = allSales.where((s) {
       if (_filterType != null && s.saleType != _filterType) return false;
+      if (_cashQueueOnly) {
+        return s.status == SaleStatus.pending ||
+            s.status == SaleStatus.processing;
+      }
       if (_filterStatus != null && s.status != _filterStatus) return false;
       return true;
     }).toList();
@@ -110,7 +119,7 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
                 const SizedBox(height: AppSpacing.md),
 
                 // 2. Barre d'outils (Recherche + Filtres de type & statut)
-                _buildToolbar(theme, scheme),
+                _buildToolbar(theme, scheme, cashQueueCount),
 
                 const SizedBox(height: AppSpacing.md),
 
@@ -287,7 +296,7 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
     );
   }
 
-  Widget _buildToolbar(ThemeData theme, ColorScheme scheme) {
+  Widget _buildToolbar(ThemeData theme, ColorScheme scheme, int cashQueueCount) {
     return LayoutBuilder(
       builder: (context, constraints) {
         final isCompact = constraints.maxWidth < 780;
@@ -332,131 +341,163 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
           ),
         );
 
-        final filterChips = SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: Row(
-            children: [
-              FilterChip(
-                label: const Text('Toutes'),
-                selected: _filterType == null && _filterStatus == null,
-                onSelected: (_) {
-                  setState(() {
-                    _filterType = null;
-                    _filterStatus = null;
-                  });
-                },
-                visualDensity: VisualDensity.compact,
+        final filterChips = Wrap(
+          spacing: AppSpacing.xs,
+          runSpacing: AppSpacing.xs,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            FilterChip(
+              label: const Text('Toutes'),
+              selected:
+                  _filterType == null && _filterStatus == null && !_cashQueueOnly,
+              onSelected: (_) {
+                setState(() {
+                  _filterType = null;
+                  _filterStatus = null;
+                  _cashQueueOnly = false;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+            FilterChip(
+              avatar: const Icon(
+                Icons.point_of_sale_rounded,
+                size: 14,
+                color: Color(0xFF0B6E4F),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              FilterChip(
-                avatar: const Icon(Icons.receipt_long_outlined, size: 14),
-                label: const Text('Standard'),
-                selected: _filterType == SaleType.standard,
-                onSelected: (selected) {
-                  setState(() {
-                    _filterType = selected ? SaleType.standard : null;
-                  });
-                },
-                visualDensity: VisualDensity.compact,
+              label: Text('File Caisse ($cashQueueCount)'),
+              selected: _cashQueueOnly,
+              onSelected: (selected) {
+                setState(() {
+                  _cashQueueOnly = selected;
+                  if (selected) _filterStatus = null;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+            FilterChip(
+              avatar: const Icon(Icons.receipt_long_outlined, size: 14),
+              label: const Text('Standard'),
+              selected: _filterType == SaleType.standard,
+              onSelected: (selected) {
+                setState(() {
+                  _filterType = selected ? SaleType.standard : null;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+            FilterChip(
+              avatar: const Icon(
+                Icons.flash_on_rounded,
+                size: 14,
+                color: Color(0xFFD97706),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              FilterChip(
-                avatar: const Icon(
-                  Icons.flash_on_rounded,
-                  size: 14,
-                  color: Color(0xFFD97706),
-                ),
-                label: const Text('Rapide'),
-                selected: _filterType == SaleType.quick,
-                onSelected: (selected) {
-                  setState(() {
-                    _filterType = selected ? SaleType.quick : null;
-                  });
-                },
-                visualDensity: VisualDensity.compact,
+              label: const Text('Rapide'),
+              selected: _filterType == SaleType.quick,
+              onSelected: (selected) {
+                setState(() {
+                  _filterType = selected ? SaleType.quick : null;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+            FilterChip(
+              avatar: const Icon(
+                Icons.hourglass_top_rounded,
+                size: 14,
+                color: Color(0xFFD97706),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              FilterChip(
-                avatar: const Icon(
-                  Icons.hourglass_top_rounded,
-                  size: 14,
-                  color: Color(0xFFD97706),
-                ),
-                label: const Text('En attente'),
-                selected: _filterStatus == SaleStatus.pending,
-                onSelected: (selected) {
-                  setState(() {
-                    _filterStatus = selected ? SaleStatus.pending : null;
-                  });
-                },
-                visualDensity: VisualDensity.compact,
+              label: const Text('En attente'),
+              selected: _filterStatus == SaleStatus.pending,
+              onSelected: (selected) {
+                setState(() {
+                  _cashQueueOnly = false;
+                  _filterStatus = selected ? SaleStatus.pending : null;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+            FilterChip(
+              avatar: const Icon(
+                Icons.sync_rounded,
+                size: 14,
+                color: Color(0xFF2563EB),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              FilterChip(
-                avatar: const Icon(
-                  Icons.sync_rounded,
-                  size: 14,
-                  color: Color(0xFF2563EB),
-                ),
-                label: const Text('En caisse'),
-                selected: _filterStatus == SaleStatus.processing,
-                onSelected: (selected) {
-                  setState(() {
-                    _filterStatus = selected ? SaleStatus.processing : null;
-                  });
-                },
-                visualDensity: VisualDensity.compact,
+              label: const Text('En caisse'),
+              selected: _filterStatus == SaleStatus.processing,
+              onSelected: (selected) {
+                setState(() {
+                  _cashQueueOnly = false;
+                  _filterStatus = selected ? SaleStatus.processing : null;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+            FilterChip(
+              avatar: const Icon(
+                Icons.bookmark_border_rounded,
+                size: 14,
+                color: Color(0xFF64748B),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              FilterChip(
-                avatar: const Icon(
-                  Icons.bookmark_border_rounded,
-                  size: 14,
-                  color: Color(0xFF64748B),
-                ),
-                label: const Text('Brouillons'),
-                selected: _filterStatus == SaleStatus.draft,
-                onSelected: (selected) {
-                  setState(() {
-                    _filterStatus = selected ? SaleStatus.draft : null;
-                  });
-                },
-                visualDensity: VisualDensity.compact,
+              label: const Text('Brouillons'),
+              selected: _filterStatus == SaleStatus.draft,
+              onSelected: (selected) {
+                setState(() {
+                  _cashQueueOnly = false;
+                  _filterStatus = selected ? SaleStatus.draft : null;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+            FilterChip(
+              avatar: const Icon(
+                Icons.assignment_return_rounded,
+                size: 14,
+                color: Color(0xFFE11D48),
               ),
-              const SizedBox(width: AppSpacing.xs),
-              FilterChip(
-                avatar: const Icon(
-                  Icons.assignment_return_rounded,
-                  size: 14,
-                  color: Color(0xFFE11D48),
-                ),
-                label: const Text('Retournées'),
-                selected: _filterStatus == SaleStatus.returned,
-                onSelected: (selected) {
-                  setState(() {
-                    _filterStatus = selected ? SaleStatus.returned : null;
-                  });
-                },
-                visualDensity: VisualDensity.compact,
+              label: const Text('Retournées'),
+              selected: _filterStatus == SaleStatus.returned,
+              onSelected: (selected) {
+                setState(() {
+                  _cashQueueOnly = false;
+                  _filterStatus = selected ? SaleStatus.returned : null;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+            FilterChip(
+              avatar: Icon(
+                Icons.check_circle_outline_rounded,
+                size: 14,
+                color: AppColors.success,
               ),
-              const SizedBox(width: AppSpacing.xs),
-              FilterChip(
-                avatar: const Icon(
-                  Icons.cancel_outlined,
-                  size: 14,
-                  color: AppColors.danger,
-                ),
-                label: const Text('Annulées'),
-                selected: _filterStatus == SaleStatus.cancelled,
-                onSelected: (selected) {
-                  setState(() {
-                    _filterStatus = selected ? SaleStatus.cancelled : null;
-                  });
-                },
-                visualDensity: VisualDensity.compact,
+              label: const Text('Finalisées'),
+              selected: _filterStatus == SaleStatus.completed && !_cashQueueOnly,
+              onSelected: (selected) {
+                setState(() {
+                  _cashQueueOnly = false;
+                  _filterStatus = selected ? SaleStatus.completed : null;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+            FilterChip(
+              avatar: Icon(
+                Icons.cancel_outlined,
+                size: 14,
+                color: AppColors.danger,
               ),
-            ],
-          ),
+              label: const Text('Annulées'),
+              selected: _filterStatus == SaleStatus.cancelled,
+              onSelected: (selected) {
+                setState(() {
+                  _cashQueueOnly = false;
+                  _filterStatus = selected ? SaleStatus.cancelled : null;
+                });
+              },
+              visualDensity: VisualDensity.compact,
+            ),
+          ],
         );
 
         return Container(
@@ -481,10 +522,11 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
                   ],
                 )
               : Row(
+                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Expanded(flex: 3, child: searchField),
+                    Expanded(flex: 2, child: searchField),
                     const SizedBox(width: AppSpacing.md),
-                    filterChips,
+                    Expanded(flex: 5, child: filterChips),
                   ],
                 ),
         );
@@ -762,12 +804,16 @@ class _DesktopSaleListViewState extends State<DesktopSaleListView> {
         children: [
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 4),
-          Text(
-            label,
-            style: TextStyle(
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: color,
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
             ),
           ),
         ],

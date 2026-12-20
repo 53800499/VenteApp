@@ -50,6 +50,7 @@ class _TransferReceiveDialogState extends State<TransferReceiveDialog> {
   final Map<int, TextEditingController> _refusedControllers = {};
   final Map<int, String> _refusalReasons = {};
   final Map<int, String> _refusalResolutions = {};
+  String? _errorText;
 
   @override
   void dispose() {
@@ -84,12 +85,9 @@ class _TransferReceiveDialogState extends State<TransferReceiveDialog> {
 
       if (received <= 0 && refused <= 0) continue;
       if (received + refused > maxQty) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
+        setState(
+          () => _errorText =
               'Quantités invalides pour « ${item.productName ?? item.sourceProductId} ».',
-            ),
-          ),
         );
         return;
       }
@@ -99,12 +97,9 @@ class _TransferReceiveDialogState extends State<TransferReceiveDialog> {
         final reason = _refusalReasons[item.id];
         final resolution = _refusalResolutions[item.id];
         if (reason == null || resolution == null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text(
+          setState(
+            () => _errorText =
                 'Indiquez motif et résolution pour toute quantité refusée.',
-              ),
-            ),
           );
           return;
         }
@@ -117,11 +112,11 @@ class _TransferReceiveDialogState extends State<TransferReceiveDialog> {
     }
 
     if (quantities.isEmpty && refusals.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Indiquez au moins une quantité.')),
-      );
+      setState(() => _errorText = 'Indiquez au moins une quantité.');
       return;
     }
+
+    setState(() => _errorText = null);
 
     Navigator.pop(
       context,
@@ -171,6 +166,24 @@ class _TransferReceiveDialogState extends State<TransferReceiveDialog> {
                 'Saisissez les quantités reçues et, le cas échéant, '
                 'les quantités refusées avec motif et résolution.',
               ),
+              if (_errorText != null) ...[
+                const SizedBox(height: AppSpacing.sm),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.errorContainer,
+                    borderRadius: BorderRadius.circular(AppRadius.sm),
+                  ),
+                  child: Text(
+                    _errorText!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onErrorContainer,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               ...items.map((item) {
                 final maxQty = _maxForItem(item);

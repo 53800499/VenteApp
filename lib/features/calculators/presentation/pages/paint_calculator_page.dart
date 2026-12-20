@@ -503,11 +503,11 @@ class _PaintCalculatorPageState extends State<PaintCalculatorPage> {
       shopName: widget.session.shop.name,
       calculatorLabel: 'Peinture',
       inputs: {
-        'area': double.parse(_areaController.text),
-        'coveragePerLiter': double.parse(_coverageController.text),
-        'coatsCount': int.parse(_coatsController.text),
-        'bucketVolume': double.parse(_volumeController.text),
-        'wastePercent': double.parse(_wasteController.text),
+        'area': CalculatorFormValidators.parseDoubleNormalized(_areaController.text),
+        'coveragePerLiter': CalculatorFormValidators.parseDoubleNormalized(_coverageController.text),
+        'coatsCount': CalculatorFormValidators.parseIntTrimmed(_coatsController.text),
+        'bucketVolume': CalculatorFormValidators.parseDoubleNormalized(_volumeController.text),
+        'wastePercent': CalculatorFormValidators.parseDoubleNormalized(_wasteController.text),
       },
       metrics: _result!.metrics.map((m) => {
         'label': m.label,
@@ -558,11 +558,11 @@ class _PaintCalculatorPageState extends State<PaintCalculatorPage> {
       shopId: widget.session.shop.id,
       calculatorType: 'paint',
       input: {
-        'area': double.parse(_areaController.text),
-        'coveragePerLiter': double.parse(_coverageController.text),
-        'coatsCount': int.parse(_coatsController.text),
-        'bucketVolume': double.parse(_volumeController.text),
-        'wastePercent': double.parse(_wasteController.text),
+        'area': CalculatorFormValidators.parseDoubleNormalized(_areaController.text),
+        'coveragePerLiter': CalculatorFormValidators.parseDoubleNormalized(_coverageController.text),
+        'coatsCount': CalculatorFormValidators.parseIntTrimmed(_coatsController.text),
+        'bucketVolume': CalculatorFormValidators.parseDoubleNormalized(_volumeController.text),
+        'wastePercent': CalculatorFormValidators.parseDoubleNormalized(_wasteController.text),
       },
       result: {
         'estimatedPrice': _result!.estimatedPrice,

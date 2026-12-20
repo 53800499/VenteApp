@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/di/injection_container.dart';
 import '../../../../app/theme/app_tokens.dart';
@@ -188,10 +191,25 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
             ),
             const SizedBox(height: AppSpacing.sm),
             ...expense.attachments.map(
-              (a) => ListTile(
-                leading: const Icon(Icons.attach_file),
-                title: Text(a.fileName),
-                dense: true,
+              (a) => Card(
+                margin: const EdgeInsets.only(bottom: AppSpacing.xs),
+                child: ListTile(
+                  leading: Icon(
+                    _isImageAttachment(a)
+                        ? Icons.image_outlined
+                        : Icons.attach_file,
+                  ),
+                  title: Text(a.fileName),
+                  subtitle: Text(
+                    _isImageAttachment(a)
+                        ? 'Cliquer pour prévisualiser'
+                        : 'Cliquer pour ouvrir le document',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                  trailing: const Icon(Icons.open_in_new, size: 18),
+                  onTap: () => _openAttachment(a),
+                  dense: true,
+                ),
               ),
             ),
           ],
@@ -227,6 +245,79 @@ class _ExpenseDetailPageState extends State<ExpenseDetailPage> {
         ),
       ),
     );
+  }
+
+  bool _isImageAttachment(ExpenseAttachment a) {
+    final lower = '${a.mimeType ?? ''} ${a.fileName} ${a.localPath}'.toLowerCase();
+    return lower.contains('image/') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.webp') ||
+        lower.endsWith('.gif');
+  }
+
+  Future<void> _openAttachment(ExpenseAttachment attachment) async {
+    final file = File(attachment.localPath);
+    if (!await file.exists()) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Fichier introuvable sur cet appareil : ${attachment.fileName}'),
+        ),
+      );
+      return;
+    }
+
+    if (_isImageAttachment(attachment)) {
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(
+            attachment.fileName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          content: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640, maxHeight: 520),
+            child: InteractiveViewer(
+              child: Image.file(file, fit: BoxFit.contain),
+            ),
+          ),
+          actions: [
+            TextButton.icon(
+              onPressed: () {
+                Navigator.pop(ctx);
+                launchUrl(
+                  Uri.file(file.path),
+                  mode: LaunchMode.externalApplication,
+                );
+              },
+              icon: const Icon(Icons.open_in_new, size: 18),
+              label: const Text('Ouvrir en externe'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Fermer'),
+            ),
+          ],
+        ),
+      );
+      return;
+    }
+
+    final launched = await launchUrl(
+      Uri.file(file.path),
+      mode: LaunchMode.externalApplication,
+    );
+    if (!launched && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Impossible d\'ouvrir « ${attachment.fileName} ».'),
+        ),
+      );
+    }
   }
 
   String _fieldLabel(String field) => switch (field) {

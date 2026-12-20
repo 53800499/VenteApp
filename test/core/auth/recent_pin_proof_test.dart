@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/auth/recent_pin_proof.dart';
-import 'package:venteapp/core/constants/api_config.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
+import 'package:ARIKE/core/auth/recent_pin_proof.dart';
+import 'package:ARIKE/core/constants/api_config.dart';
 
 void main() {
   group('RecentPinProof', () {

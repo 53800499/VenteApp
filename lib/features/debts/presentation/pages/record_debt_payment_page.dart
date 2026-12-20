@@ -7,6 +7,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../shared/components/action_feedback.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
 import '../../domain/entities/debt_entities.dart';
 import '../../domain/usecases/debt_usecases.dart';
@@ -75,8 +76,10 @@ class _RecordDebtPaymentPageState extends State<RecordDebtPaymentPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Enregistrer un paiement')),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+      body: AppPageContainer.form(
+        padding: EdgeInsets.zero,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           Card(
             child: Padding(
@@ -185,6 +188,7 @@ class _RecordDebtPaymentPageState extends State<RecordDebtPaymentPage> {
                 : const Text('Confirmer le paiement'),
           ),
         ],
+        ),
       ),
     );
   }

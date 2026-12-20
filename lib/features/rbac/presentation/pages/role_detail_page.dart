@@ -5,6 +5,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/auth/widgets/cloud_session_guard.dart';
 import '../../../../core/errors/exception_mapper.dart';
 import '../../../../shared/components/action_feedback.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/enums/permission.dart';
 import '../../../../shared/guards/permission_guard.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
@@ -200,8 +201,11 @@ class _RoleDetailPageState extends State<RoleDetailPage> {
         .map((p) => p.permissionCode)
         .toSet();
 
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.md),
+    return AppPageContainer(
+      maxWidth: 760,
+      padding: EdgeInsets.zero,
+      child: ListView(
+        padding: const EdgeInsets.all(AppSpacing.md),
       children: [
         if (role.description != null && role.description!.isNotEmpty)
           Card(
@@ -257,6 +261,7 @@ class _RoleDetailPageState extends State<RoleDetailPage> {
           ),
         ],
       ],
+      ),
     );
   }
 }

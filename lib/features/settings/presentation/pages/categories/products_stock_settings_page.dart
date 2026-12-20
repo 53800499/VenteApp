@@ -154,11 +154,9 @@ class _ProductsStockSettingsPageState extends State<ProductsStockSettingsPage> {
                           confirmationMessage: 'Appliquer le mode "Prix fixe unique" pour tous les produits ?',
                           onChanged: widget.canWrite
                               ? (mode) {
-                                  if (mode != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsPricingGridModeChanged(mode),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsPricingGridModeChanged(mode),
+                                      );
                                 }
                               : null,
                         ),
@@ -171,11 +169,9 @@ class _ProductsStockSettingsPageState extends State<ProductsStockSettingsPage> {
                           confirmationMessage: 'Activer le mode "Bi-Tarif (Détail / Gros)" pour les ventes ?',
                           onChanged: widget.canWrite
                               ? (mode) {
-                                  if (mode != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsPricingGridModeChanged(mode),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsPricingGridModeChanged(mode),
+                                      );
                                 }
                               : null,
                         ),
@@ -188,11 +184,9 @@ class _ProductsStockSettingsPageState extends State<ProductsStockSettingsPage> {
                           confirmationMessage: 'Activer la grille multi-niveaux (Détail, Demi-Gros, Gros, VIP) ?',
                           onChanged: widget.canWrite
                               ? (mode) {
-                                  if (mode != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsPricingGridModeChanged(mode),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsPricingGridModeChanged(mode),
+                                      );
                                 }
                               : null,
                         ),
@@ -225,14 +219,12 @@ class _ProductsStockSettingsPageState extends State<ProductsStockSettingsPage> {
                           confirmationMessage: 'Interdire strictement les ventes avec stock insuffisant ?',
                           onChanged: widget.canWrite
                               ? (v) {
-                                  if (v != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsOptionUpdated(
-                                            input: UpdateShopSettingsInput(negativeStockMode: v),
-                                            successMessage: 'Politique de stock : Ventes en déficit interdites.',
-                                          ),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsOptionUpdated(
+                                          input: UpdateShopSettingsInput(negativeStockMode: v),
+                                          successMessage: 'Politique de stock : Ventes en déficit interdites.',
+                                        ),
+                                      );
                                 }
                               : null,
                         ),
@@ -245,14 +237,12 @@ class _ProductsStockSettingsPageState extends State<ProductsStockSettingsPage> {
                           confirmationMessage: 'Autoriser les ventes en déficit avec alerte et arbitrage ?',
                           onChanged: widget.canWrite
                               ? (v) {
-                                  if (v != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsOptionUpdated(
-                                            input: UpdateShopSettingsInput(negativeStockMode: v),
-                                            successMessage: 'Politique de stock : Ventes en déficit avec avertissement.',
-                                          ),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsOptionUpdated(
+                                          input: UpdateShopSettingsInput(negativeStockMode: v),
+                                          successMessage: 'Politique de stock : Ventes en déficit avec avertissement.',
+                                        ),
+                                      );
                                 }
                               : null,
                         ),
@@ -265,14 +255,12 @@ class _ProductsStockSettingsPageState extends State<ProductsStockSettingsPage> {
                           confirmationMessage: 'Autoriser les ventes en déficit sans avertissement préalable ?',
                           onChanged: widget.canWrite
                               ? (v) {
-                                  if (v != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsOptionUpdated(
-                                            input: UpdateShopSettingsInput(negativeStockMode: v),
-                                            successMessage: 'Politique de stock : Ventes en déficit autorisées.',
-                                          ),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsOptionUpdated(
+                                          input: UpdateShopSettingsInput(negativeStockMode: v),
+                                          successMessage: 'Politique de stock : Ventes en déficit autorisées.',
+                                        ),
+                                      );
                                 }
                               : null,
                         ),

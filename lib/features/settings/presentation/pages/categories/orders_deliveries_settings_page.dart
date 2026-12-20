@@ -148,14 +148,12 @@ class _OrdersDeliveriesSettingsPageState extends State<OrdersDeliveriesSettingsP
                           confirmationMessage: 'Exiger la validation du client ou gérant avant tout remplacement d\'article ?',
                           onChanged: widget.canWrite
                               ? (v) {
-                                  if (v != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsOptionUpdated(
-                                            input: UpdateShopSettingsInput(replacementPolicy: v),
-                                            successMessage: 'Remplacement d\'article : Validation requise.',
-                                          ),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsOptionUpdated(
+                                          input: UpdateShopSettingsInput(replacementPolicy: v),
+                                          successMessage: 'Remplacement d\'article : Validation requise.',
+                                        ),
+                                      );
                                 }
                               : null,
                         ),
@@ -167,14 +165,12 @@ class _OrdersDeliveriesSettingsPageState extends State<OrdersDeliveriesSettingsP
                           confirmationMessage: 'Autoriser automatiquement le remplacement par un produit équivalent direct ?',
                           onChanged: widget.canWrite
                               ? (v) {
-                                  if (v != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsOptionUpdated(
-                                            input: UpdateShopSettingsInput(replacementPolicy: v),
-                                            successMessage: 'Remplacement d\'article : Automatique par équivalent.',
-                                          ),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsOptionUpdated(
+                                          input: UpdateShopSettingsInput(replacementPolicy: v),
+                                          successMessage: 'Remplacement d\'article : Automatique par équivalent.',
+                                        ),
+                                      );
                                 }
                               : null,
                         ),
@@ -186,14 +182,12 @@ class _OrdersDeliveriesSettingsPageState extends State<OrdersDeliveriesSettingsP
                           confirmationMessage: 'Désactiver tout remplacement d\'article dans les commandes ?',
                           onChanged: widget.canWrite
                               ? (v) {
-                                  if (v != null) {
-                                    context.read<SettingsBloc>().add(
-                                          SettingsOptionUpdated(
-                                            input: UpdateShopSettingsInput(replacementPolicy: v),
-                                            successMessage: 'Remplacement d\'article : Désactivé.',
-                                          ),
-                                        );
-                                  }
+                                  context.read<SettingsBloc>().add(
+                                        SettingsOptionUpdated(
+                                          input: UpdateShopSettingsInput(replacementPolicy: v),
+                                          successMessage: 'Remplacement d\'article : Désactivé.',
+                                        ),
+                                      );
                                 }
                               : null,
                         ),

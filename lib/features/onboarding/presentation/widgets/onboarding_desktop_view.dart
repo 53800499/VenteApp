@@ -303,9 +303,12 @@ class _OnboardingDesktopViewState extends State<OnboardingDesktopView> {
                   ),
                 ),
                 icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                label: const Text(
-                  'Démarrer (Entrée)',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                label: Text(
+                  _isLastSlide ? 'Démarrer (Entrée)' : 'Commencer',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
                 ),
               ),
             ],

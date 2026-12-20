@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_tokens.dart';
-import '../../domain/services/subscription_controller.dart';
-import '../../../../app/di/injection_container.dart';
 
 /// Écran affiché lorsque le compte de l'utilisateur est en attente
 /// d'activation / validation par l'administrateur depuis le Back-office.

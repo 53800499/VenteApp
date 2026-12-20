@@ -202,7 +202,10 @@ class _LockScreenPageState extends State<LockScreenPage> {
             if (state is AuthLocked && state.errorMessage != null) {
               setState(() => _pin = '');
             }
-            if (state is AuthAuthenticated && Navigator.of(context).canPop()) {
+            final routeName = ModalRoute.of(context)?.settings.name;
+            if (state is AuthAuthenticated &&
+                routeName != '/lock-overlay' &&
+                Navigator.of(context).canPop()) {
               Navigator.of(context).pop(true);
             }
           },

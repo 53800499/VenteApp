@@ -3,11 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/di/injection_container.dart';
-import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
 import '../../../calculators/presentation/models/calculation_intent.dart';
+import '../../../calculators/presentation/pages/calculators_page.dart';
 import '../../../sales_analysis/domain/usecases/sales_analysis_usecases.dart';
 import '../../../sales_analysis/presentation/utils/sales_analysis_formatters.dart';
 import '../../domain/entities/sale_entities.dart';
@@ -128,10 +128,9 @@ class _NewSalePageState extends State<NewSalePage>
               context.read<NewSaleBloc>().add(const NewSaleErrorDismissed());
             }
           } else {
-            await SaleFeedback.showSuccess(
-              context: context,
-              title: 'Client ajouté',
-              message: 'Le nouveau client a été sélectionné pour la vente.',
+            SaleFeedback.showSuccessToast(
+              context,
+              'Nouveau client ajouté et sélectionné.',
             );
           }
         },
@@ -151,26 +150,25 @@ class _NewSalePageState extends State<NewSalePage>
               state.createdSale != null) {
             final sale = state.createdSale!;
             if (sale.isDraft) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Brouillon de vente enregistré avec succès.'),
-                  backgroundColor: AppColors.seed,
-                ),
+              SaleFeedback.showSuccessToast(
+                context,
+                'Brouillon de vente enregistré avec succès.',
               );
               Navigator.of(context).pop(true);
               return;
             } else if (sale.isPending) {
-              await SaleFeedback.showInformation(
+              SaleFeedback.showSuccessToast(
                 context,
-                title: 'Transmise à la caisse',
-                message: 'La vente ${sale.receiptNumber ?? ''} a été transmise à la caisse.\nLes stocks sont réservés.',
+                'Vente ${sale.receiptNumber ?? ''} transmise à la caisse (stocks réservés).',
               );
-              if (context.mounted) Navigator.of(context).pop(true);
+              Navigator.of(context).pop(true);
               return;
             }
 
-            await SaleFeedback.showSaleRegistered(context, sale: sale);
-            if (!context.mounted) return;
+            SaleFeedback.showSuccessToast(
+              context,
+              'Vente ${sale.receiptNumber ?? '#${sale.id}'} enregistrée (${formatFcfa(sale.totalAmount)}).',
+            );
             await Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => SaleReceiptPage(
@@ -242,6 +240,13 @@ class _NewSalePageState extends State<NewSalePage>
                             : (_step == 0 ? 'Nouvelle vente' : 'Paiement'),
                   ),
                   actions: [
+                    IconButton(
+                      icon: const Icon(Icons.calculate_outlined),
+                      tooltip: 'Calculateur métier (ajouter au panier)',
+                      onPressed: state.status == NewSaleStatus.ready
+                          ? () => _openCalculatorForCart(context, state)
+                          : null,
+                    ),
                     VoiceCaptureButton(
                       expectedKind: VoiceIntentKind.sale,
                       onCapture: () => _runGuidedVoiceSale(context),
@@ -489,6 +494,98 @@ class _NewSalePageState extends State<NewSalePage>
         );
   }
 
+  Future<void> _openCalculatorForCart(
+    BuildContext context,
+    NewSaleState state,
+  ) async {
+    final bloc = context.read<NewSaleBloc>();
+    final intent = await Navigator.of(context).push<CalculationIntent>(
+      MaterialPageRoute(
+        builder: (_) => CalculatorsPage(
+          session: widget.session,
+          pickForCart: true,
+        ),
+      ),
+    );
+    if (intent == null || !context.mounted) return;
+
+    final product =
+        state.products.where((p) => p.id == intent.productId).firstOrNull;
+    if (product == null) {
+      SaleFeedback.showInfo(
+        context,
+        'Produit « ${intent.productName} » introuvable dans le catalogue.',
+      );
+      return;
+    }
+
+    final qty = intent.saleQuantity;
+    final currentCartQty = state.cart
+            .where((line) => line.productId == product.id)
+            .map((line) => line.quantity)
+            .firstOrNull ??
+        0;
+    final neededTotal = currentCartQty + qty;
+    final remainingAvailable = product.quantityInStock - currentCartQty;
+
+    if (neededTotal <= product.quantityInStock ||
+        state.negativeStockMode == 'allowed') {
+      bloc.add(
+        NewSaleProductAdded(
+          product,
+          quantity: qty,
+          allowDeficit: state.negativeStockMode == 'allowed',
+        ),
+      );
+      SaleFeedback.showSuccessToast(
+        context,
+        '$qty × ${product.name} ajouté(s) au panier.',
+      );
+      if (_tabController.index != 1) {
+        _tabController.animateTo(1);
+      }
+      return;
+    }
+
+    if (state.negativeStockMode == 'forbidden') {
+      if (remainingAvailable > 0) {
+        bloc.add(NewSaleProductAdded(product, quantity: remainingAvailable));
+        SaleFeedback.showInfo(
+          context,
+          'Stock limité : $remainingAvailable × ${product.name} ajouté(s) sur $qty demandés.',
+        );
+      } else {
+        SaleFeedback.showErrorMessage(
+          context,
+          'Stock insuffisant pour « ${product.name} ».',
+        );
+      }
+      return;
+    }
+
+    await DeficitArbitrationDialog.show(
+      context: context,
+      productName: product.name,
+      availableStock: remainingAvailable < 0 ? 0 : remainingAvailable,
+      requestedQuantity: qty,
+      onAuthorizeDeficit: (authorizedQty, reason) {
+        bloc.add(
+          NewSaleProductAdded(
+            product,
+            quantity: authorizedQty,
+            allowDeficit: true,
+            deficitReason: reason,
+          ),
+        );
+      },
+      onAdjustQuantity: (adjustedQty) {
+        if (adjustedQty > 0) {
+          bloc.add(NewSaleProductAdded(product, quantity: adjustedQty));
+        }
+      },
+    );
+  }
+
   void _onBarcodeSubmitted(
     BuildContext context,
     NewSaleState state,
@@ -496,27 +593,28 @@ class _NewSalePageState extends State<NewSalePage>
   ) {
     final query = rawQuery.trim();
     if (query.isEmpty) return;
+    final lower = query.toLowerCase();
 
-    // Chercher correspondance exacte de nom ou correspondance unique
-    final exactMatch = state.products.where(
-      (p) => p.name.trim().toLowerCase() == query.toLowerCase(),
-    ).toList();
+    // 1. Correspondance exacte SKU / code-barres
+    final exactSku = state.products
+        .where((p) => (p.sku?.trim().toLowerCase() ?? '') == lower)
+        .toList();
+
+    // 2. Correspondance exacte nom
+    final exactName = state.products
+        .where((p) => p.name.trim().toLowerCase() == lower)
+        .toList();
 
     SaleProductOption? target;
-    if (exactMatch.length == 1) {
-      target = exactMatch.first;
+    if (exactSku.length == 1) {
+      target = exactSku.first;
+    } else if (exactName.length == 1) {
+      target = exactName.first;
     } else if (state.filteredProducts.length == 1) {
       target = state.filteredProducts.first;
     }
 
     if (target != null) {
-      if (target.quantityInStock <= 0) {
-        SaleFeedback.showErrorMessage(
-          context,
-          'Stock épuisé pour « ${target.name} ».',
-        );
-        return;
-      }
       _quickAddProduct(context, target);
       _searchController.clear();
       context.read<NewSaleBloc>().add(const NewSaleSearchChanged(''));
@@ -1397,6 +1495,8 @@ class _DesktopProductCatalog extends StatelessWidget {
                                 unitPrice: unitPrice,
                                 inCartQuantity: inCart?.quantity ?? 0,
                                 outOfStock: outOfStock,
+                                allowOutOfStockTap:
+                                    state.negativeStockMode != 'forbidden',
                                 onTap: () => onProductSelected(product),
                               );
                             },
@@ -1427,6 +1527,8 @@ class _DesktopProductCatalog extends StatelessWidget {
                                 unitPrice: unitPrice,
                                 inCartQuantity: inCart?.quantity ?? 0,
                                 outOfStock: outOfStock,
+                                allowOutOfStockTap:
+                                    state.negativeStockMode != 'forbidden',
                                 onTap: () => onProductSelected(product),
                               );
                             },
@@ -1478,6 +1580,7 @@ class _DesktopProductGridCard extends StatelessWidget {
     required this.unitPrice,
     required this.inCartQuantity,
     required this.outOfStock,
+    required this.allowOutOfStockTap,
     required this.onTap,
   });
 
@@ -1485,6 +1588,7 @@ class _DesktopProductGridCard extends StatelessWidget {
   final int unitPrice;
   final int inCartQuantity;
   final bool outOfStock;
+  final bool allowOutOfStockTap;
   final VoidCallback onTap;
 
   @override
@@ -1510,7 +1614,7 @@ class _DesktopProductGridCard extends StatelessWidget {
               ? cs.primaryContainer.withValues(alpha: 0.08)
               : cs.surface,
       child: InkWell(
-        onTap: outOfStock ? null : onTap,
+        onTap: (outOfStock && !allowOutOfStockTap) ? null : onTap,
         child: Padding(
           padding: const EdgeInsets.all(AppSpacing.sm),
           child: Column(
@@ -1665,6 +1769,7 @@ class _DesktopProductListRow extends StatelessWidget {
     required this.unitPrice,
     required this.inCartQuantity,
     required this.outOfStock,
+    required this.allowOutOfStockTap,
     required this.onTap,
   });
 
@@ -1672,6 +1777,7 @@ class _DesktopProductListRow extends StatelessWidget {
   final int unitPrice;
   final int inCartQuantity;
   final bool outOfStock;
+  final bool allowOutOfStockTap;
   final VoidCallback onTap;
 
   @override
@@ -1696,7 +1802,7 @@ class _DesktopProductListRow extends StatelessWidget {
               ? cs.primaryContainer.withValues(alpha: 0.08)
               : cs.surface,
       child: InkWell(
-        onTap: outOfStock ? null : onTap,
+        onTap: (outOfStock && !allowOutOfStockTap) ? null : onTap,
         borderRadius: BorderRadius.circular(AppRadius.xs),
         child: Padding(
           padding: const EdgeInsets.symmetric(
@@ -1794,8 +1900,10 @@ class _DesktopProductListRow extends StatelessWidget {
                   size: 20,
                   color: outOfStock ? cs.outline : cs.primary,
                 ),
-                tooltip: 'Ajouter au panier',
-                onPressed: outOfStock ? null : onTap,
+                tooltip: outOfStock && allowOutOfStockTap
+                    ? 'Vendre malgré rupture'
+                    : 'Ajouter au panier',
+                onPressed: (outOfStock && !allowOutOfStockTap) ? null : onTap,
               ),
             ],
           ),

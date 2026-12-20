@@ -18,24 +18,36 @@ import '../../../help/presentation/widgets/module_help_button.dart';
 import '../../../../shared/components/app_page_container.dart';
 
 class CalculatorsPage extends StatelessWidget {
-  const CalculatorsPage({super.key, required this.session});
+  const CalculatorsPage({
+    super.key,
+    required this.session,
+    this.pickForCart = false,
+  });
 
   final AuthSession session;
+  final bool pickForCart;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<CalculatorsBloc>()
         ..add(CalculatorsInitRequested(shopId: session.shop.id)),
-      child: _CalculatorsView(session: session),
+      child: _CalculatorsView(
+        session: session,
+        pickForCart: pickForCart,
+      ),
     );
   }
 }
 
 class _CalculatorsView extends StatelessWidget {
-  const _CalculatorsView({required this.session});
+  const _CalculatorsView({
+    required this.session,
+    this.pickForCart = false,
+  });
 
   final AuthSession session;
+  final bool pickForCart;
 
   @override
   Widget build(BuildContext context) {
@@ -179,6 +191,26 @@ class _CalculatorsView extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16.0),
           children: [
+          if (pickForCart) ...[
+            Card(
+              color: Theme.of(context).colorScheme.primaryContainer,
+              child: const Padding(
+                padding: EdgeInsets.all(12),
+                child: Row(
+                  children: [
+                    Icon(Icons.add_shopping_cart_outlined, size: 18),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Le produit calculé sera ajouté directement au panier de la vente en cours.',
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           if (state.errorMessage != null) ...[
             ErrorBanner(message: state.errorMessage!),
             const SizedBox(height: 12),
@@ -364,6 +396,11 @@ class _CalculatorsView extends StatelessWidget {
     );
     if (!context.mounted || intent == null) return;
 
+    if (pickForCart) {
+      Navigator.of(context).pop(intent);
+      return;
+    }
+
     await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => NewSalePage(
@@ -394,6 +431,11 @@ class _CalculatorsView extends StatelessWidget {
       ),
     );
     if (!context.mounted || intent == null) return;
+
+    if (pickForCart) {
+      Navigator.of(context).pop(intent);
+      return;
+    }
 
     await Navigator.of(context).push(
       MaterialPageRoute(

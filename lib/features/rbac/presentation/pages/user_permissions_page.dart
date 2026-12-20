@@ -8,6 +8,7 @@ import '../../../../core/network/widgets/offline_mode_banner.dart';
 import '../../../../shared/components/action_feedback.dart';
 import '../../../../shared/components/skeleton_loaders.dart';
 import '../../../../shared/components/app_header_actions.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/enums/permission.dart';
 import '../../../../shared/guards/permission_guard.dart';
 import '../../../../shared/utils/permission_labels.dart';
@@ -38,6 +39,7 @@ class _UserPermissionsPageState extends State<UserPermissionsPage> {
   UserEffectivePermissions? _effective;
   PermissionsCatalog? _catalog;
   List<UserPermissionOverride> _overrides = const [];
+  bool _dirtyOverrides = false;
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -78,6 +80,7 @@ class _UserPermissionsPageState extends State<UserPermissionsPage> {
         _effective = effective;
         _catalog = catalog;
         _overrides = List.of(assignment.overrides);
+        _dirtyOverrides = false;
         _loading = false;
       });
     } catch (e) {
@@ -145,8 +148,11 @@ class _UserPermissionsPageState extends State<UserPermissionsPage> {
 
     return RefreshIndicator(
       onRefresh: _load,
-      child: ListView(
-        padding: const EdgeInsets.all(AppSpacing.md),
+      child: AppPageContainer(
+        maxWidth: 820,
+        padding: EdgeInsets.zero,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           Card(
             child: ListTile(
@@ -172,7 +178,7 @@ class _UserPermissionsPageState extends State<UserPermissionsPage> {
             const Text('Aucune exception — droits du rôle uniquement.')
           else
             ..._overrides.map(_buildOverrideTile),
-          if (_canOverride && _overrides.isNotEmpty) ...[
+          if (_canOverride && (_overrides.isNotEmpty || _dirtyOverrides)) ...[
             const SizedBox(height: AppSpacing.md),
             FilledButton(
               onPressed: _saving ? null : _saveOverrides,
@@ -182,10 +188,15 @@ class _UserPermissionsPageState extends State<UserPermissionsPage> {
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Text('Enregistrer les exceptions'),
+                  : Text(
+                      _overrides.isEmpty
+                          ? 'Supprimer toutes les exceptions'
+                          : 'Enregistrer les exceptions',
+                    ),
             ),
           ],
         ],
+        ),
       ),
     );
   }
@@ -264,6 +275,7 @@ class _UserPermissionsPageState extends State<UserPermissionsPage> {
                                     o.permissionCode != override.permissionCode,
                               )
                               .toList();
+                          _dirtyOverrides = true;
                         }),
               )
             : null,
@@ -330,6 +342,7 @@ class _UserPermissionsPageState extends State<UserPermissionsPage> {
           effect: effect,
         ),
       ];
+      _dirtyOverrides = true;
     });
   }
 
@@ -346,7 +359,7 @@ class _UserPermissionsPageState extends State<UserPermissionsPage> {
       await sl<ReplaceUserPermissionOverrides>()(
         userId: widget.userId,
         overrides: _overrides,
-        reason: 'Mise à jour depuis l\'application mobile',
+        reason: 'Mise à jour depuis l\'application ARIKE',
       );
       if (!mounted) return;
       await ActionFeedback.showSuccess(

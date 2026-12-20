@@ -1,12 +1,12 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:venteapp/app/di/injection_container.dart';
-import 'package:venteapp/core/auth/cloud_session_repair_service.dart';
-import 'package:venteapp/core/auth/recent_pin_proof.dart';
-import 'package:venteapp/core/network/network_monitor.dart';
-import 'package:venteapp/shared/widgets/header_lock_button.dart';
+import 'package:ARIKE/app/di/injection_container.dart';
+import 'package:ARIKE/core/auth/cloud_session_repair_service.dart';
+import 'package:ARIKE/core/auth/recent_pin_proof.dart';
+import 'package:ARIKE/core/network/network_monitor.dart';
+import 'package:ARIKE/shared/widgets/header_lock_button.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

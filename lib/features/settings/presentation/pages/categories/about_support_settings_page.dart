@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../../app/theme/app_tokens.dart';
+import '../../../../../core/updates/app_update_service.dart';
 import '../../../../../shared/components/app_page_container.dart';
 import '../../../../auth/domain/entities/auth_entities.dart';
 import '../../../../help/presentation/pages/help_hub_page.dart';
@@ -77,16 +79,27 @@ class AboutSupportSettingsPage extends StatelessWidget {
                     ),
                   ),
                   const Divider(height: 1),
-                  const ListTile(
-                    leading: Icon(Icons.chat_outlined, color: Colors.green),
-                    title: Text('Support WhatsApp'),
-                    subtitle: Text('+229 01 53 80 04 99 (Service Client ARIKE)'),
+                  ListTile(
+                    leading: const Icon(Icons.chat_outlined, color: Colors.green),
+                    title: const Text('Support WhatsApp'),
+                    subtitle: const Text('+229 01 53 80 04 99 (Service Client ARIKE)'),
+                    trailing: const Icon(Icons.open_in_new, size: 18),
+                    onTap: () => launchUrl(
+                      Uri.parse('https://wa.me/2290153800499'),
+                      mode: LaunchMode.externalApplication,
+                    ),
                   ),
                   const Divider(height: 1),
-                  const ListTile(
-                    leading: Icon(Icons.verified_outlined),
-                    title: Text('Licences Open Source & CGU'),
-                    subtitle: Text('Mentions légales et politique de confidentialité'),
+                  ListTile(
+                    leading: const Icon(Icons.verified_outlined),
+                    title: const Text('Licences Open Source & CGU'),
+                    subtitle: const Text('Mentions légales et bibliothèques embarquées'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => showLicensePage(
+                      context: context,
+                      applicationName: 'ARIKE',
+                      applicationVersion: AppUpdateService.currentVersion,
+                    ),
                   ),
                 ],
               ),

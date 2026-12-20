@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 
-import 'package:venteapp/features/sales_analysis/data/mappers/sales_analysis_mapper.dart';
-import 'package:venteapp/features/sales_analysis/data/models/sales_analysis_api_models.dart';
+import 'package:ARIKE/features/sales_analysis/data/mappers/sales_analysis_mapper.dart';
+import 'package:ARIKE/features/sales_analysis/data/models/sales_analysis_api_models.dart';
 
 void main() {
   group('SalesAnalysisMapper', () {

@@ -1,7 +1,7 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 
-import 'package:venteapp/features/voice_input/domain/entities/voice_draft.dart';
-import 'package:venteapp/features/voice_input/domain/services/voice_failure_explainer.dart';
+import 'package:ARIKE/features/voice_input/domain/entities/voice_draft.dart';
+import 'package:ARIKE/features/voice_input/domain/services/voice_failure_explainer.dart';
 
 void main() {
   test('explique intention inconnue', () {

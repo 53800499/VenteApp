@@ -1,10 +1,10 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
-import 'package:venteapp/core/database/app_database.dart';
-import 'package:venteapp/shared/enums/permission.dart';
-import 'package:venteapp/core/utils/benin_day_range.dart';
-import 'package:venteapp/core/utils/time.dart';
-import 'package:venteapp/features/dashboard/data/datasources/local/dashboard_local_datasource.dart';
-import 'package:venteapp/features/dashboard/data/repositories/dashboard_repository_impl.dart';
+﻿import 'package:drift/drift.dart' hide isNull, isNotNull;
+import 'package:ARIKE/core/database/app_database.dart';
+import 'package:ARIKE/shared/enums/permission.dart';
+import 'package:ARIKE/core/utils/benin_day_range.dart';
+import 'package:ARIKE/core/utils/time.dart';
+import 'package:ARIKE/features/dashboard/data/datasources/local/dashboard_local_datasource.dart';
+import 'package:ARIKE/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../../../../support/auth_test_helpers.dart';

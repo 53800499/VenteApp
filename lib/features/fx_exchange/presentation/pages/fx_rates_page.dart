@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../domain/entities/fx_exchange_entities.dart';
 import '../bloc/fx_exchange_bloc.dart';
 import '../fx_exchange_navigation.dart';
@@ -15,6 +17,7 @@ class FxRatesPage extends StatefulWidget {
 }
 
 class _FxRatesPageState extends State<FxRatesPage> {
+  final _formKey = GlobalKey<FormState>();
   final _buyNum = TextEditingController(text: '380');
   final _buyDen = TextEditingController(text: '1000');
   final _sellNum = TextEditingController(text: '400');
@@ -86,6 +89,55 @@ class _FxRatesPageState extends State<FxRatesPage> {
   }
 
   Future<void> _submit(BuildContext context, String selectedQuote) async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final buyNum = int.tryParse(_buyNum.text.trim());
+    final buyDen = int.tryParse(_buyDen.text.trim());
+    final sellNum = int.tryParse(_sellNum.text.trim());
+    final sellDen = int.tryParse(_sellDen.text.trim());
+    if (buyNum == null ||
+        buyDen == null ||
+        sellNum == null ||
+        sellDen == null ||
+        buyNum <= 0 ||
+        buyDen <= 0 ||
+        sellNum <= 0 ||
+        sellDen <= 0) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Tous les taux et quantités doivent être supérieurs à 0.'),
+        ),
+      );
+      return;
+    }
+
+    // Alerte si marge négative ou nulle (taux vente <= taux achat)
+    final buyUnitRate = buyNum / buyDen;
+    final sellUnitRate = sellNum / sellDen;
+    if (sellUnitRate <= buyUnitRate) {
+      final confirmSpread = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Attention au spread'),
+          content: const Text(
+            'Le taux de vente saisi est inférieur ou égal au taux d\'achat '
+            '(marge nulle ou négative).\n\nVoulez-vous vraiment enregistrer ce taux ?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Corriger'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Confirmer quand même'),
+            ),
+          ],
+        ),
+      );
+      if (confirmSpread != true || !context.mounted) return;
+    }
+
     final bloc = context.read<FxExchangeBloc>();
     final sessionOpen = bloc.state.openSession != null;
 
@@ -139,10 +191,10 @@ class _FxRatesPageState extends State<FxRatesPage> {
       FxCreateRateRequested(
         input: CreateFxRateInput(
           quoteCurrency: selectedQuote,
-          buyRateNumerator: int.parse(_buyNum.text.trim()),
-          buyRateDenominator: int.parse(_buyDen.text.trim()),
-          sellRateNumerator: int.parse(_sellNum.text.trim()),
-          sellRateDenominator: int.parse(_sellDen.text.trim()),
+          buyRateNumerator: buyNum,
+          buyRateDenominator: buyDen,
+          sellRateNumerator: sellNum,
+          sellRateDenominator: sellDen,
           applyMode: applyMode,
         ),
       ),
@@ -165,7 +217,12 @@ class _FxRatesPageState extends State<FxRatesPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Taux du jour')),
-      body: ListView(
+      body: AppPageContainer.form(
+        maxWidth: 640,
+        padding: EdgeInsets.zero,
+        child: Form(
+          key: _formKey,
+          child: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
           if (sessionOpen)
@@ -314,7 +371,17 @@ class _FxRatesPageState extends State<FxRatesPage> {
           ],
         ],
       ),
+      ),
+      ),
     );
+  }
+
+  String? _positiveIntValidator(String? value) {
+    final parsed = int.tryParse(value?.trim() ?? '');
+    if (parsed == null || parsed <= 0) {
+      return 'Valeur > 0 requise';
+    }
+    return null;
   }
 
   Widget _rateRow(
@@ -322,11 +389,14 @@ class _FxRatesPageState extends State<FxRatesPage> {
     TextEditingController numeratorCtrl,
   ) {
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
-          child: TextField(
+          child: TextFormField(
             controller: denominatorCtrl,
             keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            validator: _positiveIntValidator,
             decoration: const InputDecoration(
               labelText: 'Quantité devise',
               border: OutlineInputBorder(),
@@ -334,13 +404,15 @@ class _FxRatesPageState extends State<FxRatesPage> {
           ),
         ),
         const Padding(
-          padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+          padding: EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 16),
           child: Text('='),
         ),
         Expanded(
-          child: TextField(
+          child: TextFormField(
             controller: numeratorCtrl,
             keyboardType: TextInputType.number,
+            inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+            validator: _positiveIntValidator,
             decoration: const InputDecoration(
               labelText: 'FCFA',
               border: OutlineInputBorder(),

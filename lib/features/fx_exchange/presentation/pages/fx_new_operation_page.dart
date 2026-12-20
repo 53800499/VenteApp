@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../../shared/components/adaptive_modal.dart';
 import '../../../../shared/components/app_dropdown.dart';
+import '../../../../shared/components/app_page_container.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/di/injection_container.dart';
@@ -192,8 +193,11 @@ class _FxNewOperationPageState extends State<FxNewOperationPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nouvelle opération')),
-      body: Column(
-        children: [
+      body: AppPageContainer.form(
+        maxWidth: 680,
+        padding: EdgeInsets.zero,
+        child: Column(
+          children: [
           Expanded(
             child: ListView(
               padding: const EdgeInsets.all(AppSpacing.md),
@@ -445,6 +449,7 @@ class _FxNewOperationPageState extends State<FxNewOperationPage> {
             ),
           ),
         ],
+        ),
       ),
     );
   }

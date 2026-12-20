@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../../../../app/di/injection_container.dart';
 import '../../../../app/theme/app_tokens.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/utils/currency_formatter.dart';
@@ -139,9 +140,11 @@ class _QuickSalePageState extends State<QuickSalePage> {
         title: const Text('Vente rapide'),
         actions: const [ModuleHelpButton(articleId: 'quick_sale')],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(AppSpacing.lg),
-        children: [
+      body: AppPageContainer.form(
+        padding: EdgeInsets.zero,
+        child: ListView(
+          padding: const EdgeInsets.all(AppSpacing.lg),
+          children: [
           const Text(
             'Enregistrez un montant sans détail produit (pas d\'impact stock).',
           ),
@@ -182,9 +185,10 @@ class _QuickSalePageState extends State<QuickSalePage> {
             ),
           ],
         ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
-        child: Padding(
+        child: AppPageContainer.form(
           padding: const EdgeInsets.all(AppSpacing.md),
           child: FilledButton(
             onPressed: _submitting ? null : _submit,

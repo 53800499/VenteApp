@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -7,6 +8,7 @@ import '../../../../core/network/widgets/offline_mode_banner.dart';
 import '../../../../shared/components/ui_primitives.dart';
 import '../../../../shared/components/skeleton_loaders.dart';
 import '../../../../shared/components/app_header_actions.dart';
+import '../../../../shared/components/app_page_container.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
 import '../../data/datasources/local/notifications_local_datasource.dart';
 import '../../domain/usecases/notification_usecases.dart';
@@ -86,8 +88,11 @@ class _NotificationSettingsView extends StatelessWidget {
           );
 
           return SafeArea(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(AppSpacing.lg),
+            child: AppPageContainer(
+              maxWidth: 760,
+              padding: EdgeInsets.zero,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -97,9 +102,30 @@ class _NotificationSettingsView extends StatelessWidget {
                   ),
                   const SizedBox(height: AppSpacing.xs),
                   Text(
-                    'Alertes 100 % locales — aucune connexion requise (RG-NOTIF-01).',
+                    'Alertes 100 % locales — aucune connexion requise.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  if (defaultTargetPlatform == TargetPlatform.windows) ...[
+                    const SizedBox(height: AppSpacing.sm),
+                    Card(
+                      color: Theme.of(context).colorScheme.secondaryContainer,
+                      child: const Padding(
+                        padding: EdgeInsets.all(AppSpacing.sm),
+                        child: Row(
+                          children: [
+                            Icon(Icons.info_outline, size: 18),
+                            SizedBox(width: AppSpacing.sm),
+                            Expanded(
+                              child: Text(
+                                'Sur Windows Desktop, ces préférences sont mémorisées pour votre boutique, tandis que les rappels planifiés s\'affichent principalement sur vos téléphones mobiles.',
+                                style: TextStyle(fontSize: 12),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                   if (state.isSaving) ...[
                     const SizedBox(height: AppSpacing.sm),
                     const LinearProgressIndicator(),
@@ -112,7 +138,7 @@ class _NotificationSettingsView extends StatelessWidget {
                   const _SectionTitle(title: 'Stock'),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Stock faible (N-01)'),
+                    title: const Text('Stock faible'),
                     subtitle: Text(
                       'Seuil global : ${prefs.defaultAlertThreshold} unités',
                     ),
@@ -127,9 +153,9 @@ class _NotificationSettingsView extends StatelessWidget {
                   const _SectionTitle(title: 'Dettes'),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Rappels dette (N-02)'),
+                    title: const Text('Rappels de dette'),
                     subtitle:
-                        const Text('Maximum 3 rappels par jour (RG-NOTIF-03)'),
+                        const Text('Maximum 3 rappels par jour'),
                     value: prefs.enableDebtReminders,
                     onChanged: state.isSaving
                         ? null
@@ -172,9 +198,9 @@ class _NotificationSettingsView extends StatelessWidget {
                   const _SectionTitle(title: 'Résumé'),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Résumé du jour (N-03)'),
+                    title: const Text('Résumé du jour'),
                     subtitle: const Text(
-                      'Uniquement si des ventes ont été faites (RG-NOTIF-04)',
+                      'Uniquement si des ventes ont été enregistrées',
                     ),
                     value: prefs.enableDailySummary,
                     onChanged: state.isSaving
@@ -209,7 +235,7 @@ class _NotificationSettingsView extends StatelessWidget {
                   const _SectionTitle(title: 'Autres'),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Sauvegarde recommandée (N-05)'),
+                    title: const Text('Sauvegarde recommandée'),
                     subtitle: const Text('Si dernière sauvegarde > 7 jours'),
                     value: prefs.enableBackupReminder,
                     onChanged: state.isSaving
@@ -220,7 +246,7 @@ class _NotificationSettingsView extends StatelessWidget {
                   ),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
-                    title: const Text('Bonne journée (N-06)'),
+                    title: const Text('Bonne journée'),
                     subtitle: const Text('Record de CA du mois'),
                     value: prefs.enableGoodDayAlert,
                     onChanged: state.isSaving
@@ -246,12 +272,12 @@ class _NotificationSettingsView extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'Conflits de sync (N-07)',
+                                  'Conflits de synchronisation',
                                   style: Theme.of(context).textTheme.titleSmall,
                                 ),
                                 const SizedBox(height: AppSpacing.xs),
                                 Text(
-                                  'Toujours actif — non désactivable (RG-NOTIF-06)',
+                                  'Toujours actif — alerte système obligatoire en cas de conflit',
                                   style: Theme.of(context).textTheme.bodySmall,
                                 ),
                               ],
@@ -262,6 +288,7 @@ class _NotificationSettingsView extends StatelessWidget {
                     ),
                   ),
                 ],
+                ),
               ),
             ),
           );

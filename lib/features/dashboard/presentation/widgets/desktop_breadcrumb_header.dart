@@ -18,6 +18,7 @@ class DesktopBreadcrumbHeader extends StatelessWidget {
     required this.session,
     required this.activeDestination,
     required this.onNavigateHome,
+    this.onBack,
     required this.onLock,
     this.helpArticleId,
     this.useFxPrimary = false,
@@ -26,6 +27,7 @@ class DesktopBreadcrumbHeader extends StatelessWidget {
   final AuthSession session;
   final SidebarDestination activeDestination;
   final VoidCallback onNavigateHome;
+  final VoidCallback? onBack;
   final VoidCallback onLock;
   final String? helpArticleId;
   final bool useFxPrimary;
@@ -57,11 +59,13 @@ class DesktopBreadcrumbHeader extends StatelessWidget {
           // Bouton flèche retour si on est dans une sous-page
           if (!isHome) ...[
             Tooltip(
-              message: 'Retour au tableau de bord',
+              message: onBack != null
+                  ? 'Revenir à l\'écran précédent'
+                  : 'Retour au tableau de bord',
               child: Material(
                 color: Colors.transparent,
                 child: InkWell(
-                  onTap: onNavigateHome,
+                  onTap: onBack ?? onNavigateHome,
                   borderRadius: BorderRadius.circular(AppRadius.sm),
                   child: Container(
                     padding: const EdgeInsets.all(7),

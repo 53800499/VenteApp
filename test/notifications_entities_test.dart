@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 
-import 'package:venteapp/features/notifications/domain/entities/notification_entities.dart';
+import 'package:ARIKE/features/notifications/domain/entities/notification_entities.dart';
 
 void main() {
   test('NotificationCode expose les libellés SFD N-01 à N-07', () {

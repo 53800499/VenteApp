@@ -1,6 +1,6 @@
-import 'package:flutter_test/flutter_test.dart';
+﻿import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:venteapp/core/theme/ui_scale_controller.dart';
+import 'package:ARIKE/core/theme/ui_scale_controller.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

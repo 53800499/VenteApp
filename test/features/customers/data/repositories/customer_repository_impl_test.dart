@@ -1,9 +1,9 @@
-import 'package:drift/drift.dart' hide isNull, isNotNull;
+﻿import 'package:drift/drift.dart' hide isNull, isNotNull;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:venteapp/core/database/app_database.dart';
-import 'package:venteapp/core/utils/time.dart';
-import 'package:venteapp/features/customers/data/datasources/local/customers_local_datasource.dart';
-import 'package:venteapp/features/customers/domain/entities/customer_entities.dart';
+import 'package:ARIKE/core/database/app_database.dart';
+import 'package:ARIKE/core/utils/time.dart';
+import 'package:ARIKE/features/customers/data/datasources/local/customers_local_datasource.dart';
+import 'package:ARIKE/features/customers/domain/entities/customer_entities.dart';
 
 import '../../../../support/auth_test_helpers.dart';
 

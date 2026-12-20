@@ -59,6 +59,7 @@ class _DeficitArbitrationDialogState extends State<DeficitArbitrationDialog> {
 
   late String _selectedReason;
   final _customReasonCtrl = TextEditingController();
+  String? _reasonError;
 
   int get _deficit => widget.requestedQuantity - (widget.availableStock > 0 ? widget.availableStock : 0);
   bool get _isZeroStock => widget.availableStock <= 0;
@@ -76,7 +77,12 @@ class _DeficitArbitrationDialogState extends State<DeficitArbitrationDialog> {
   }
 
   void _submitAuthorization() {
-    final reason = _selectedReason == 'Autre motif commercial justifié' && _customReasonCtrl.text.trim().isNotEmpty
+    if (_selectedReason == 'Autre motif commercial justifié' &&
+        _customReasonCtrl.text.trim().isEmpty) {
+      setState(() => _reasonError = 'Veuillez préciser le motif.');
+      return;
+    }
+    final reason = _selectedReason == 'Autre motif commercial justifié'
         ? _customReasonCtrl.text.trim()
         : _selectedReason;
     Navigator.of(context).pop();
@@ -98,7 +104,7 @@ class _DeficitArbitrationDialogState extends State<DeficitArbitrationDialog> {
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 480),
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.lg),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -257,15 +263,26 @@ class _DeficitArbitrationDialogState extends State<DeficitArbitrationDialog> {
                   );
                 }).toList(),
                 onChanged: (val) {
-                  if (val != null) setState(() => _selectedReason = val);
+                  if (val != null) {
+                    setState(() {
+                      _selectedReason = val;
+                      _reasonError = null;
+                    });
+                  }
                 },
               ),
               if (_selectedReason == 'Autre motif commercial justifié') ...[
                 const SizedBox(height: 8),
                 TextField(
                   controller: _customReasonCtrl,
+                  onChanged: (_) {
+                    if (_reasonError != null) {
+                      setState(() => _reasonError = null);
+                    }
+                  },
                   decoration: InputDecoration(
                     hintText: 'Précisez le motif...',
+                    errorText: _reasonError,
                     contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
                   ),
@@ -307,7 +324,9 @@ class _DeficitArbitrationDialogState extends State<DeficitArbitrationDialog> {
                   TextButton(
                     onPressed: () {
                       Navigator.of(context).pop();
-                      widget.onAdjustQuantity(widget.availableStock > 0 ? widget.availableStock : 1);
+                      if (widget.availableStock > 0) {
+                        widget.onAdjustQuantity(widget.availableStock);
+                      }
                     },
                     child: Text(
                       widget.availableStock > 0

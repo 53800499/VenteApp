@@ -8,6 +8,7 @@ import '../../../../app/theme/app_tokens.dart';
 import '../../../../core/errors/exception_mapper.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_formatter.dart';
+import '../../../../shared/components/action_feedback.dart';
 import '../../../../shared/components/app_header_actions.dart';
 import '../../../../shared/components/app_page_container.dart';
 import '../../../../shared/components/empty_list_placeholder.dart';
@@ -19,6 +20,8 @@ import '../../../../shared/guards/permission_guard.dart';
 import '../../../auth/domain/entities/auth_entities.dart';
 import '../../../auth/presentation/widgets/pin_pad.dart';
 import '../../../help/presentation/widgets/module_help_button.dart';
+import '../../../sales/domain/entities/sale_entities.dart';
+import '../../../sales/domain/repositories/sale_repository.dart';
 import '../../domain/entities/cash_session_entities.dart';
 import '../../domain/usecases/cash_session_usecases.dart';
 import '../bloc/cash_sessions_bloc.dart';
@@ -108,19 +111,7 @@ class _CashSessionsView extends StatelessWidget {
               ),
             );
           } else if (state.successMessage != null) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Row(
-                  children: [
-                    const Icon(Icons.check_circle_outline, color: Colors.white),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text(state.successMessage!)),
-                  ],
-                ),
-                backgroundColor: Colors.green.shade700,
-                behavior: SnackBarBehavior.floating,
-              ),
-            );
+            ActionFeedback.showSuccessToast(context, state.successMessage!);
           }
         },
         builder: (context, state) {
@@ -1426,8 +1417,26 @@ class _ActiveSessionCard extends StatelessWidget {
   }
 
   Future<void> _showCloseDialog(BuildContext context) async {
-    final cashCtrl = TextEditingController(text: '$_expectedCash');
-    final momoCtrl = TextEditingController(text: '$_expectedMomo');
+    var pendingSalesCount = 0;
+    var processingSalesCount = 0;
+    try {
+      final saleRepo = sl<SaleRepository>();
+      final pending = await saleRepo.listSales(
+        shopId: authSession.shop.id,
+        filters: const SaleListFilters(status: SaleStatus.pending, limit: 100),
+      );
+      final processing = await saleRepo.listSales(
+        shopId: authSession.shop.id,
+        filters: const SaleListFilters(status: SaleStatus.processing, limit: 100),
+      );
+      pendingSalesCount = pending.length;
+      processingSalesCount = processing.length;
+    } catch (_) {}
+    if (!context.mounted) return;
+
+    final openQueueCount = pendingSalesCount + processingSalesCount;
+    final cashCtrl = TextEditingController();
+    final momoCtrl = TextEditingController();
     final noteCtrl = TextEditingController();
     final justificationNoteCtrl = TextEditingController();
     var justificationCategory = 'unconfirmed_payment';
@@ -1461,7 +1470,7 @@ class _ActiveSessionCard extends StatelessWidget {
           final countedCash = int.tryParse(cashCtrl.text.trim()) ?? 0;
           final countedMomo = int.tryParse(momoCtrl.text.trim()) ?? 0;
           final hasEnteredCount =
-              cashCtrl.text.trim().isNotEmpty || momoCtrl.text.trim().isNotEmpty;
+              cashCtrl.text.trim().isNotEmpty && momoCtrl.text.trim().isNotEmpty;
 
           final diffCash = countedCash - _expectedCash;
           final diffMomo = countedMomo - _expectedMomo;
@@ -1471,12 +1480,16 @@ class _ActiveSessionCard extends StatelessWidget {
 
           void trySubmit(bool isSubmitOnly) {
             if (!hasEnteredCount) {
-              setLocal(() => localError = 'Veuillez saisir les montants comptés.');
+              setLocal(
+                () => localError =
+                    'Veuillez saisir les deux montants comptés (espèces et Mobile Money, 0 si vide).',
+              );
               return;
             }
-            if (hasDiscrepancy && justificationNoteCtrl.text.trim().isEmpty) {
+            if (hasDiscrepancy &&
+                justificationNoteCtrl.text.trim().length < 5) {
               setLocal(() => localError =
-                  'Un écart de ${totalDiff > 0 ? "+" : ""}${formatFcfa(totalDiff)} est détecté. Veuillez obligatoirement saisir une explication.');
+                  'Un écart de ${totalDiff > 0 ? "+" : ""}${formatFcfa(totalDiff)} est détecté. Saisissez une explication claire (min. 5 caractères).');
               return;
             }
             if (!isSubmitOnly && !isOwner && !canApprove && ownerPin.length < 4) {
@@ -1502,6 +1515,50 @@ class _ActiveSessionCard extends StatelessWidget {
           final inputForm = Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (openQueueCount > 0) ...[
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.sm),
+                  decoration: BoxDecoration(
+                    color: isDark
+                        ? Colors.amber.shade900.withValues(alpha: 0.3)
+                        : Colors.amber.shade50,
+                    borderRadius: BorderRadius.circular(8),
+                    border: Border.all(
+                      color: isDark
+                          ? Colors.amber.shade700
+                          : Colors.amber.shade400,
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.warning_amber_rounded,
+                        size: 18,
+                        color: isDark
+                            ? Colors.amber.shade300
+                            : Colors.amber.shade800,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Attention : $openQueueCount vente(s) non finalisée(s) à la caisse '
+                          '($pendingSalesCount en attente, $processingSalesCount en traitement). '
+                          'Elles ne sont pas incluses dans cette clôture.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isDark
+                                ? Colors.amber.shade100
+                                : Colors.amber.shade900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+              ],
               Container(
                 padding: const EdgeInsets.all(AppSpacing.sm),
                 decoration: BoxDecoration(
@@ -1516,28 +1573,13 @@ class _ActiveSessionCard extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  'Comptage & Rapprochement : vérifiez les soldes réels dans le tiroir espèces et sur vos comptes Mobile Money.',
+                  'Comptage à l\'aveugle : comptez physiquement votre tiroir espèces et vérifiez vos comptes Mobile Money avant de saisir les montants ci-dessous.',
                   style: TextStyle(
                     fontSize: 12,
                     color: isDark
                         ? colorScheme.onSurfaceVariant
                         : Colors.blueGrey,
                   ),
-                ),
-              ),
-              const SizedBox(height: AppSpacing.sm),
-              OutlinedButton.icon(
-                onPressed: () {
-                  setLocal(() {
-                    cashCtrl.text = '$_expectedCash';
-                    momoCtrl.text = '$_expectedMomo';
-                    localError = null;
-                  });
-                },
-                icon: const Icon(Icons.auto_fix_high, size: 16),
-                label: const Text('Remplir avec les soldes théoriques attendus'),
-                style: OutlinedButton.styleFrom(
-                  visualDensity: VisualDensity.compact,
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
@@ -1871,6 +1913,11 @@ class _ActiveSessionCard extends StatelessWidget {
         },
       ),
     );
+
+    cashCtrl.dispose();
+    momoCtrl.dispose();
+    noteCtrl.dispose();
+    justificationNoteCtrl.dispose();
 
     if (result == null || !context.mounted) return;
 
